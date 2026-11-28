@@ -1,0 +1,4 @@
+.cms-validation-fieldset{display:contents;border:0;padding:0;margin:0;min-width:0}
+.admin-field--invalid input,.admin-field--invalid textarea,.admin-field--invalid select{border-color:#b4232c!important}
+.admin-field--invalid .catalog-character-count,.catalog-inline-error{color:#b4232c!important}
+form[aria-busy=true] button[type=submit],form[aria-busy=true] button:not([type]){cursor:wait}

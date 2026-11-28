@@ -1,3 +1,4 @@
+import { AdminForm, AdminField } from './AdminForm'
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, MoreHorizontal, Plus } from 'lucide-react'
 import { cmsRequest } from './api'
@@ -20,22 +21,21 @@ function DefinitionForm({ item, onSave, onCancel, busy, usedKeys = [] }) {
   const choice = isChoiceType(form.type)
   const dirty = Boolean(item) ? form.label !== item.label || form.type !== item.type || form.isRequired !== item.isRequired || form.showOnCard !== item.showOnCard || form.isActive !== item.isActive || form.optionsText !== (item.options || []).join('\n') : Boolean(form.label)
   function close() { if (!dirty || window.confirm('Perubahan informasi akun belum disimpan. Batalkan?')) onCancel() }
-  return <form className="catalog-info-form" onSubmit={(event) => {
+  return <AdminForm className="catalog-info-form" onSubmit={(event) => {
     event.preventDefault()
-    onSave(accountDefinitionPayload({ ...form, key: item?.key || attributeKeyFromLabel(form.label, usedKeys) }))
+    return onSave(accountDefinitionPayload({ ...form, key: item?.key || attributeKeyFromLabel(form.label, usedKeys) }))
   }}>
-    <label className="admin-field"><span>Nama Informasi</span><input value={form.label}
+    <AdminField label="Nama Informasi" rule={{required:true,maxLength:100}}><input value={form.label}
       onChange={(event) => set('label', event.target.value)} maxLength={100} required
-      placeholder="Contoh: Jumlah Skin" /></label>
+      placeholder="Contoh: Jumlah Skin" /></AdminField>
     <label className="admin-field"><span>Jenis Isian</span><select value={form.type}
       onChange={(event) => set('type', event.target.value)}>
       {ACCOUNT_ATTRIBUTE_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
     </select><small>{item ? 'Jenis isian akan ditolak sistem jika sudah ada data akun yang menggunakan informasi ini.' : 'Pilih jenis data yang akan diisi admin saat menambahkan akun.'}</small></label>
-    {choice && <label className="admin-field admin-field--wide"><span>Daftar Pilihan</span>
+    {choice && <AdminField wide label="Daftar Pilihan" rule={{required:true,options:true,maxOptions:20}} hint="Maksimal 20 pilihan, masing-masing 100 karakter. Pilihan yang sudah dipakai akun lama tidak boleh dihapus.">
       <textarea rows={3} value={form.optionsText} onChange={(event) => set('optionsText', event.target.value)}
         placeholder="Satu pilihan per baris, contoh: Mythic, Legend" required />
-      <small>Maksimal 20 pilihan. Pilihan yang sudah dipakai akun lama tidak boleh dihapus.</small>
-    </label>}
+    </AdminField>}
     <label className="admin-toggle"><input type="checkbox" checked={form.isRequired}
       onChange={(event) => set('isRequired', event.target.checked)} /><span /><b>Wajib diisi saat menambahkan akun</b></label>
     <label className="admin-toggle"><input type="checkbox" checked={form.showOnCard}
@@ -45,7 +45,7 @@ function DefinitionForm({ item, onSave, onCancel, busy, usedKeys = [] }) {
     <div className="catalog-editor-footer"><button className="admin-button admin-button--ghost"
       type="button" onClick={close}>Batal</button>
       <button className="admin-button admin-button--primary" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Informasi'}</button></div>
-  </form>
+  </AdminForm>
 }
 
 export function GameAccountSchemaEditor({ game, onBack }) {
@@ -200,7 +200,7 @@ export function GameAccountListingEditor({ productId }) {
   }
   useEffect(() => { load() }, [productId])
   async function save(event) {
-    event.preventDefault()
+    event.preventDefault(); if(busy) return
     setError(''); setNotice(''); setBusy(true)
     try {
       const payload = accountListingPayload(editor.schema, values)

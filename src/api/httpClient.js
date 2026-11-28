@@ -23,6 +23,7 @@ export async function apiRequest(path, options = {}) {
     const error = new Error(details.message || raw || `Request failed with status ${response.status}`)
     error.status = response.status
     error.code = details.code
+    error.details = details
     error.priceChanges = details.priceChanges
     throw error
   }

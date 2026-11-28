@@ -1,3 +1,4 @@
+import { AdminForm, AdminField } from './AdminForm'
 import { useEffect, useState } from 'react'
 import { cmsRequest } from './api'
 import { toLocalDatetime, toVoucherPayload, validateVoucherForm } from './discountVoucherForm'
@@ -28,25 +29,25 @@ function VoucherEditor({ item, busy, error, onSave, onCancel }) {
   function submit(event) {
     event.preventDefault()
     const invalid = validateVoucherForm(form)
-    if (invalid) return onSave(null, invalid)
-    onSave(toVoucherPayload(form))
+    if (invalid) return onSave(null, ({ "Code must be 4–32 characters (A–Z, 0–9, - or _).":"Kode voucher harus 4–32 karakter.", "End date must be later than start date.":"Tanggal berakhir harus setelah tanggal mulai.", "Percentage cannot exceed 100%.":"Diskon tidak boleh lebih dari 100%." })[invalid] || "Periksa kembali aturan diskon dan batas penggunaan.")
+    return onSave(toVoucherPayload(form))
   }
-  return <form className="admin-form-grid" onSubmit={submit}>
+  return <AdminForm className="admin-form-grid" onSubmit={submit}>
     {error && <div className="admin-error">{error}</div>}
     {locked && <p className="voucher-lock-info">This code has existing claims. To change its discount rules, disable it and create a new code.</p>}
-    <label className="admin-field"><span>Voucher code</span><input maxLength={32} required disabled={busy || locked} value={form.code} onChange={e => set('code', e.target.value.toUpperCase())} placeholder="WELCOME10" /></label>
+    <AdminField label="Kode voucher" rule={{required:true,minLength:4,maxLength:32,pattern:"^[A-Z0-9_-]{4,32}$",patternMessage:"Gunakan A–Z, 0–9, tanda hubung, atau underscore."}}><input maxLength={32} required disabled={busy || locked} value={form.code} onChange={e => set('code', e.target.value.toUpperCase())} placeholder="WELCOME10" /></AdminField>
     <label className="admin-field"><span>Discount type</span><select disabled={busy || locked} value={form.type} onChange={e => set('type', e.target.value)}><option value="Fixed">Fixed amount (IDR)</option><option value="Percentage">Percentage (%)</option></select></label>
-    <label className="admin-field"><span>{form.type === 'Percentage' ? 'Discount percentage' : 'Discount amount (IDR)'}</span><input type="number" required min="0.01" max={form.type === 'Percentage' ? 100 : undefined} step={form.type === 'Percentage' ? '0.01' : '1'} disabled={busy || locked} value={form.value} onChange={e => set('value', e.target.value)} /></label>
-    {form.type === 'Percentage' && <label className="admin-field"><span>Maximum discount (IDR, optional)</span><input type="number" min="1" step="1" disabled={busy || locked} value={form.maximumDiscount} onChange={e => set('maximumDiscount', e.target.value)} /></label>}
-    <label className="admin-field"><span>Minimum eligible spend (IDR)</span><input type="number" required min="0" step="1" disabled={busy || locked} value={form.minimumSpend} onChange={e => set('minimumSpend', e.target.value)} /></label>
+    <AdminField label={form.type === 'Percentage' ? 'Diskon (%)' : 'Diskon (Rp)'} rule={{required:true,number:true,integer:form.type!=='Percentage',min:form.type==='Percentage'?0.01:1,max:form.type==='Percentage'?100:undefined}}><input type="number" required min="0.01" max={form.type === 'Percentage' ? 100 : undefined} step={form.type === 'Percentage' ? '0.01' : '1'} disabled={busy || locked} value={form.value} onChange={e => set('value', e.target.value)} /></AdminField>
+    {form.type === 'Percentage' && <AdminField label="Maksimum diskon (Rp)" rule={{number:true,integer:true,min:1}}><input type="number" min="1" step="1" disabled={busy || locked} value={form.maximumDiscount} onChange={e => set('maximumDiscount', e.target.value)} /></AdminField>}
+    <AdminField label="Minimum belanja (Rp)" rule={{required:true,number:true,integer:true,min:0}}><input type="number" required min="0" step="1" disabled={busy || locked} value={form.minimumSpend} onChange={e => set('minimumSpend', e.target.value)} /></AdminField>
     <label className="admin-field"><span>Eligible product kind</span><select disabled={busy || locked} value={form.applicableKind} onChange={e => set('applicableKind', e.target.value)}><option value="">All product kinds</option>{KINDS.map(kind => <option value={kind} key={kind}>{kind}</option>)}</select></label>
-    <label className="admin-field"><span>Total claim limit (optional)</span><input type="number" min="1" step="1" disabled={busy} value={form.maxUses} onChange={e => set('maxUses', e.target.value)} placeholder="Unlimited" /></label>
-    <label className="admin-field"><span>Claims per customer (optional)</span><input type="number" min="1" step="1" disabled={busy || locked} value={form.maxUsesPerCustomer} onChange={e => set('maxUsesPerCustomer', e.target.value)} placeholder="Unlimited" /></label>
+    <AdminField label="Batas penggunaan total" rule={{number:true,integer:true,min:1}}><input type="number" min="1" step="1" disabled={busy} value={form.maxUses} onChange={e => set('maxUses', e.target.value)} placeholder="Unlimited" /></AdminField>
+    <AdminField label="Batas per pembeli" rule={{number:true,integer:true,min:1}}><input type="number" min="1" step="1" disabled={busy || locked} value={form.maxUsesPerCustomer} onChange={e => set('maxUsesPerCustomer', e.target.value)} placeholder="Unlimited" /></AdminField>
     <label className="admin-field"><span>Starts at (local time)</span><input type="datetime-local" required disabled={busy} value={form.startsAt} onChange={e => set('startsAt', e.target.value)} /></label>
     <label className="admin-field"><span>Ends at (local time)</span><input type="datetime-local" required disabled={busy} value={form.endsAt} onChange={e => set('endsAt', e.target.value)} /></label>
     <label className="admin-field admin-field--wide"><span>Publishing</span><span className="voucher-status-choice"><input type="checkbox" checked={form.isActive} disabled={busy} onChange={e => set('isActive', e.target.checked)} /> Active within scheduled period</span></label>
     <div className="admin-form-actions"><button type="button" disabled={busy} className="admin-button admin-button--ghost" onClick={onCancel}>Cancel</button><button disabled={busy} className="admin-button admin-button--primary" type="submit">{busy ? 'Saving…' : item ? 'Save voucher' : 'Create voucher'}</button></div>
-  </form>
+  </AdminForm>
 }
 export default function DiscountVouchersPage() {
   const [items, setItems] = useState([])

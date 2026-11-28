@@ -1,3 +1,4 @@
+import { AdminForm, AdminField } from './AdminForm'
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Settings2, X } from 'lucide-react'
 import { cmsRequest } from './api'
@@ -68,19 +69,19 @@ function LayoutEditor({ item, onClose, onSave }) {
   return <div className="cms-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
     <section role="dialog" aria-modal="true" aria-labelledby="cms-layout-dialog-title" className="cms-layout-dialog">
       <header><div><small>ATUR BAGIAN BERANDA</small><h2 id="cms-layout-dialog-title">Atur {sectionDisplayName(item)}</h2></div><button type="button" aria-label="Tutup pengaturan" onClick={close}><X size={20} /></button></header>
-      <form onSubmit={save}>
+      <AdminForm onSubmit={save}>
         <div className="cms-dialog-content">
-          <label className="cms-input-field">Judul Bagian<input ref={firstInput} maxLength={160} value={form.title} onChange={(event) => update('title', event.target.value)} required /></label>
-          <label className="cms-input-field">Deskripsi <small>Opsional</small><textarea rows={3} maxLength={500} value={form.subtitle || ''} onChange={(event) => update('subtitle', event.target.value)} placeholder="Tulis deskripsi singkat…" /></label>
+          <AdminField className="cms-input-field" label="Judul Bagian" rule={{required:true,maxLength:160}}><input ref={firstInput} maxLength={160} value={form.title} onChange={(event) => update('title', event.target.value)} required /></AdminField>
+          <AdminField className="cms-input-field" label="Deskripsi" rule={{maxLength:500}}><textarea rows={3} maxLength={500} value={form.subtitle || ''} onChange={(event) => update('subtitle', event.target.value)} placeholder="Tulis deskripsi singkat…" /></AdminField>
           <div className="cms-input-stepper"><div><strong>Jumlah Item Ditampilkan</strong><span>Maksimal 50 item di bagian ini</span></div><div><button type="button" aria-label="Kurangi jumlah" disabled={form.itemLimit <= 1} onClick={() => update('itemLimit', Math.max(1, Number(form.itemLimit) - 1))}>−</button><output>{form.itemLimit}</output><button type="button" aria-label="Tambah jumlah" disabled={form.itemLimit >= 50} onClick={() => update('itemLimit', Math.min(50, Number(form.itemLimit) + 1))}>+</button></div></div>
           <label className="cms-check"><input type="checkbox" checked={form.isEnabled} onChange={(event) => update('isEnabled', event.target.checked)} /><span><strong>Tampilkan Bagian Ini</strong><small>Jika dinonaktifkan, pengaturannya tetap tersimpan.</small></span><span className={`cms-status cms-status--${form.isEnabled ? 'aktif' : 'nonaktif'}`}>{form.isEnabled ? 'Aktif' : 'Nonaktif'}</span></label>
           {!showCta && <button type="button" className="cms-text-action" onClick={() => setShowCta(true)}>+ Atur tombol navigasi bagian</button>}
-          {showCta && <div className="cms-dialog-cta"><strong>Tombol Navigasi</strong><label className="cms-input-field">Teks Tombol<input maxLength={80} placeholder="Contoh: Lihat Semua" value={form.ctaLabel || ''} onChange={(event) => update('ctaLabel', event.target.value)} /></label>
+          {showCta && <div className="cms-dialog-cta"><strong>Tombol Navigasi</strong><AdminField className="cms-input-field" label="Teks Tombol" rule={{maxLength:80}}><input maxLength={80} placeholder="Contoh: Lihat Semua" value={form.ctaLabel || ''} onChange={(event) => update('ctaLabel', event.target.value)} /></AdminField>
             <label className="cms-input-field">Halaman Tujuan<select value={form.ctaUrl || ''} onChange={(event) => update('ctaUrl', event.target.value)}>{!destinationKnown && <option value={form.ctaUrl}>Tujuan sebelumnya — {form.ctaUrl}</option>}{knownDestinations.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             <button type="button" className="cms-text-action" onClick={() => { setShowCta(false); setForm((previous) => ({ ...previous, ctaLabel: '', ctaUrl: '' })) }}>Hilangkan tombol navigasi</button></div>}
         </div>
         <footer>{error && <p className="cms-form-error" role="alert"><AlertCircle size={16} /> {error}</p>}<div><button type="button" className="admin-button admin-button--ghost" onClick={close}>Batal</button><button type="submit" className="admin-button admin-button--primary" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan Perubahan'}</button></div></footer>
-      </form>
+      </AdminForm>
     </section>
   </div>
 }

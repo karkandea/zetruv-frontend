@@ -1,0 +1,21 @@
+# CMS improvement roadmap (DEV)
+Agreed 2026-11-29. Keep each phase on one scoped branch; QA before merging DEV. No automatic STAGING/PROD promotion.
+
+## Phase 1 — Admin Form & Validation System
+- Shared field, helper, required/optional, character counter and inline error.
+- Respect API limits and existing data; validate both browser and API; clear errors after correction.
+- Preserve HTTP status and model validation errors; Indonesian messages; no raw server stack traces.
+- Pending submission lock, success/failure feedback, retain input on error. No automatic retry of mutations.
+- Cover catalog, game/category, gallery, buyer fields, banners, editorial, site settings, voucher/flash sale, provider mapping and other operational forms. Record per-module QA and remaining gaps.
+
+## Phase 2 — Product Readiness & Publishing Guard
+- Checklist per product kind: information, thumbnail, category/game, enabled sellable variants, price, input schema, stock/codes, supplier mappings, merchandise shipping.
+- Distinguish blocking conditions from optional recommendations (e.g. mobile artwork).
+- Show actual reasons and deep links to relevant tab; enforce guard server-side, preserve history.
+- Test all seven product kinds, publish/unpublish and unavailable inventory.
+
+## Phase 3 — Global UX Handling
+- Shared confirmation dialogs with actual impact counts, loading/empty/error/retry, consistent success notifications.
+- Unsaved change protection across editor/tab/modal/navigation; session expiry recovery without storing sensitive inputs.
+- Consistent timezone display (WIB), preview desktop/mobile, accessible dialogs and keyboard focus.
+- Test offline, timeout, expired login, navigation, failed mutation, duplicate clicks, empty and loading states.

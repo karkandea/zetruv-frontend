@@ -31,12 +31,13 @@ export default function GameVoucherInventory({ productId, variant, onStockChange
   useEffect(() => { load() }, [productId, variant.id])
   async function importCodes(event) {
     event.preventDefault()
+    if (busy) return
     if (parsedCodes.length === 0) {
-      setError('Paste at least one voucher code, one code per line.')
+      setError('Masukkan minimal satu kode voucher, satu kode per baris.')
       return
     }
     if (parsedCodes.length > 500) {
-      setError('Import supports at most 500 codes at once.')
+      setError('Maksimal 500 kode dalam satu kali impor.')
       return
     }
 
@@ -95,7 +96,7 @@ export default function GameVoucherInventory({ productId, variant, onStockChange
       </label>
       <div>
         <small>{parsedCodes.length} code(s) ready · max 500 per import</small>
-        <button className="admin-button admin-button--primary" disabled={busy || parsedCodes.length === 0}>
+        <button className="admin-button admin-button--primary" disabled={busy || parsedCodes.length === 0 || parsedCodes.length > 500}>
           {busy ? 'Processing…' : 'Encrypt & import'}
         </button>
       </div>
