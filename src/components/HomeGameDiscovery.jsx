@@ -33,7 +33,7 @@ function Section({kind,items,loading}){
   const count = loading ? 4 : cards.length
   return <section className={'discovery-section discovery-section--'+kind} aria-label={copy[gameServiceLabels[kind]]}>
     <header><h2><CategoryIcon kind={kind}/>{copy[gameServiceLabels[kind]]}</h2><a href={'/search?kind='+kind}>{copy.viewAll}<ChevronRight size={16}/></a></header>
-    <div className="discovery-game-grid" data-dense={count > 4 ? 'true' : 'false'} style={kind === 'TopUpGame' ? { '--topup-count': Math.max(1, count) } : undefined}>
+    <div className="discovery-game-grid" data-dense={count > 4 ? 'true' : 'false'}>
       {loading ? <SkeletonItems className="discovery-game-tile" count={4}><Bone className="discovery-game-tile__art" variant="thumb"/><Bone width="80%"/></SkeletonItems> : cards.map(card=><GameTile key={card.game.id} card={card}/>)}
     </div>
   </section>

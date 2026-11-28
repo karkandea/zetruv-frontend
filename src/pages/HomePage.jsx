@@ -16,6 +16,7 @@ import Footer from '../components/Footer'
 import CookieNotice from '../components/CookieNotice'
 import { getHomepageData, getPersonalHomepage } from '../services/homeService'
 import { CUSTOMER_EVENT, readCustomerSession } from '../services/customerCartSync'
+import '../styles/homepage-section-spacing.css'
 
 const emptyHomepage = {
   heroes: [],
@@ -85,7 +86,7 @@ export default function HomePage() {
       <main>
         {hasError && <p role="alert" style={{ textAlign: 'center', padding: 16 }}>{copy.weCouldnTLoadTheHomepagePlease}</p>}
         {loading && <p className="skeleton-status" role="status">{copy.loadingTheZetruvHomepage}</p>}
-        <div className={loading ? 'skeleton-content' : undefined} inert={loading} aria-hidden={loading || undefined}>
+        <div className={loading ? 'homepage-content skeleton-content' : 'homepage-content'} inert={loading} aria-hidden={loading || undefined}>
           <Hero items={data.heroes} loading={loading} />
           <ServiceCategories items={data.serviceCategories} loading={loading} />
           <FlashSale items={data.flashSale} countdown={data.flashSaleEndsAt} loading={loading} />
