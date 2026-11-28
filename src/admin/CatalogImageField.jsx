@@ -36,7 +36,7 @@ export default function CatalogImageField({ title, value, onChange, onUploaded, 
       .finally(() => { if (current) setChecking(false) })
     return () => { current = false }
   }, [])
-  useEffect(() => { setImageFailed(false); onValidityChange?.(!value) }, [value])
+  useEffect(() => { setImageFailed(false); setDimensions(null); onValidityChange?.(!value) }, [value])
 
   async function choose(file) {
     if (!file || uploading || !supported) return
@@ -69,6 +69,7 @@ export default function CatalogImageField({ title, value, onChange, onUploaded, 
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .9))
       if (!blob || blob.size > MAX_BYTES) throw Error('Hasil crop terlalu besar. Pilih gambar lain.')
       const body = new FormData()
+      body.append('profile', profile)
       body.append('file', blob, draft.name.replace(/\.[^.]+$/, '') + '.webp')
       const asset = await cmsRequest(uploadPath, { method: 'POST', body })
       onUploaded?.(asset); onChange(asset.url)
@@ -83,7 +84,7 @@ export default function CatalogImageField({ title, value, onChange, onUploaded, 
     {value && !imageFailed && <div className="catalog-image-preview media-profile-preview" style={{aspectRatio:aspect}}><img style={{objectFit:spec.fit}} src={value} alt={title} onLoad={event => { setDimensions([event.currentTarget.naturalWidth,event.currentTarget.naturalHeight]); if (!draft) onValidityChange?.(true) }} onError={() => { setImageFailed(true); onValidityChange?.(false) }} /></div>}
     {value && imageFailed && <p className="catalog-inline-error"><ImageOff size={16} /> Gambar tidak dapat dimuat. Unggah gambar pengganti.</p>}
     {value && dimensions && <p className="catalog-media-spec">File saat ini: {dimensions.join(' × ')} px</p>}
-    {optional && value && <button type="button" className="admin-button admin-button--ghost" onClick={() => { setDraft(null); onChange(''); onValidityChange?.(true) }}>Hapus gambar</button>}
+    {optional && value && <button type="button" disabled={uploading} className="admin-button admin-button--ghost" onClick={() => { setDraft(null); onChange(''); onValidityChange?.(true) }}>Hapus gambar</button>}
     {draft && <div className="media-crop-editor">
       <div className="media-profile-preview" style={{aspectRatio:aspect}}><img src={draft.url} alt="Pratinjau crop" style={{objectFit:spec.fit,objectPosition:`${position.x}% ${position.y}%`}} /></div>
       <p className="catalog-media-spec">Sumber {draft.width} × {draft.height} px → {spec.width} × {spec.height} px. {draft.width < spec.width || draft.height < spec.height ? 'Resolusi di bawah ideal; gambar dapat terlihat kurang tajam.' : ''}</p>

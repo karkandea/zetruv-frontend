@@ -10,6 +10,9 @@ export const IMAGE_PROFILES = {
   accountGallery: { width: 1200, height: 900, fit: 'cover', label: 'Galeri akun game' },
   merchandise: { width: 1200, height: 1200, fit: 'contain', label: 'Foto merchandise' },
   article: { width: 1280, height: 720, fit: 'cover', label: 'Thumbnail artikel' },
+  social: { width: 128, height: 128, fit: 'contain', label: 'Ikon media sosial' },
+  payment: { width: 320, height: 160, fit: 'contain', label: 'Logo pembayaran' },
+  brand: { width: 640, height: 240, fit: 'contain', label: 'Logo toko (raster)' },
 }
 export function imagePlacement(sw, sh, tw, th, fit, x = 50, y = 50) {
   const scale = fit === 'contain' ? Math.min(tw / sw, th / sh) : Math.max(tw / sw, th / sh)

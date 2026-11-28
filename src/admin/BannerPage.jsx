@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { cmsRequest } from './api'
 import CatalogImageField from './CatalogImageField'
-import { bannerPayload, bannerState, MAX_BANNER_BYTES, shiftItem, toLocalInput, validateBanner } from './bannerUtils'
+import { bannerPayload, bannerState, shiftItem, toLocalInput, validateBanner } from './bannerUtils'
 import './banner-management.css'
 
 const destinationOptions = [
@@ -55,15 +55,11 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
   const [imageState, setImageState] = useState(item?.imageUrl ? 'loading' : 'error')
   const [desktopReady, setDesktopReady] = useState(false)
   const [mobileReady, setMobileReady] = useState(!item?.mobileImageUrl)
-  const [imageMessage, setImageMessage] = useState('')
-  const [uploadInfo, setUploadInfo] = useState('')
-  const [uploading, setUploading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [previewMode, setPreviewMode] = useState('desktop')
   const [secondCta, setSecondCta] = useState(Boolean(item?.secondaryCtaLabel))
   const [newAssets, setNewAssets] = useState([])
-  const fileRef = useRef(null)
   const formId = useId()
   const dirty = JSON.stringify(form) !== JSON.stringify(original)
   useEffect(() => {
@@ -87,35 +83,12 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
   }
 
   async function close() {
-    if (uploading || busy) return
+    if (busy) return
     if (dirty && !window.confirm('Perubahan belum disimpan. Yakin ingin keluar tanpa menyimpan?')) return
     await cleanupUnused()
     onCancel()
   }
 
-  async function uploadFile(file) {
-    if (!file || !uploadSupported || uploading) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setImageMessage('Format gambar harus JPG, PNG, atau WebP.')
-      return
-    }
-    if (file.size > MAX_BANNER_BYTES) {
-      setImageMessage('Gambar terlalu besar. Maksimal ukuran gambar adalah 3 MB. Silakan pilih gambar lain.')
-      return
-    }
-    setUploading(true); setError(''); setImageMessage('')
-    try {
-      const body = new FormData()
-      body.append('file', file)
-      const asset = await cmsRequest('/media/banner', { method: 'POST', body })
-      setNewAssets((previous) => [...previous, asset])
-      update('imageUrl', asset.url)
-      setImageState('loading')
-      setUploadInfo(`${(file.size / 1024 / 1024).toFixed(1)} MB → ${(asset.sizeBytes / 1024).toFixed(0)} KB setelah optimasi`)
-    } catch (err) {
-      setImageMessage(err.message || 'Gambar gagal diunggah. Coba lagi.')
-    } finally { setUploading(false); if (fileRef.current) fileRef.current.value = '' }
-  }
 
   async function submit(event) {
     event.preventDefault()
@@ -174,7 +147,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
           </section>
         </div>
       </div>
-      <div className="cms-editor-footer">{error && <p className="cms-form-error" role="alert"><AlertCircle size={17} /> {error}</p>}<div className="cms-editor-buttons"><button type="button" className="admin-button admin-button--ghost" onClick={close}>Batal</button><button disabled={busy || uploading} className="admin-button admin-button--primary">{busy ? 'Menyimpan…' : item ? 'Simpan Perubahan' : 'Simpan Banner'}</button></div></div>
+      <div className="cms-editor-footer">{error && <p className="cms-form-error" role="alert"><AlertCircle size={17} /> {error}</p>}<div className="cms-editor-buttons"><button type="button" className="admin-button admin-button--ghost" onClick={close}>Batal</button><button disabled={busy || !desktopReady || !mobileReady} className="admin-button admin-button--primary">{busy ? 'Menyimpan…' : item ? 'Simpan Perubahan' : 'Simpan Banner'}</button></div></div>
     </form>
   </div>
 }
