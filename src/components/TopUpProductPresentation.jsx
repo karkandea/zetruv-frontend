@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Flame, Gem } from 'lucide-react'
 import ProductBenefits from './ProductBenefits'
 import GameServiceTabs from './GameServiceTabs'
+import ResponsiveArtwork from './ResponsiveArtwork'
 import { ProductRating } from './ProductReviews'
 import { productDetailAssets as media } from '../data/productDetailAssets'
 import { getTopUpCurrencyArt } from '../data/topUpCurrencyAssets'
@@ -29,7 +30,7 @@ export function TopUpProductHero({ product }) {
   const gameArt = topUpGameArt(product)
   return (
         <section className="product-hero pdp-figma-hero">
-          <img className="pdp-hero-image" src={product.slug === 'mobile-legends' ? media.heroBackground : gameArt} alt="" />
+          <ResponsiveArtwork className="pdp-hero-image" desktop={product.heroDesktopUrl || (product.slug === 'mobile-legends' ? media.heroBackground : gameArt)} mobile={product.heroMobileUrl} fallback={product.slug === 'mobile-legends' ? media.heroBackground : gameArt} alt="" />
           <div className="product-hero__shade" />
           <div className="product-detail-container product-hero__content">
             <div className="product-game-cover"><img src={gameArt} alt={product.name} /></div>

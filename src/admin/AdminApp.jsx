@@ -406,7 +406,7 @@ function CategoryForm({ item, hasProducts, onDone, onCancel, onDirtyChange }) {
     <Field label="Jenis Produk" hint={hasProducts ? 'Jenis dikunci karena kategori sudah digunakan oleh produk.' : 'Jenis menentukan pengaturan produk dalam kategori ini.'}>
       <Select disabled={Boolean(hasProducts)} value={form.kind} onChange={(e) => set('kind', e.target.value)} options={PRODUCT_KINDS.map((value) => ({ value, label: PRODUCT_LABELS[value] }))} />
     </Field>
-    <CatalogImageField compact title="Ikon Kategori" value={form.iconUrl} onChange={(value) => set('iconUrl', value)} onValidityChange={setImageReady} onUploaded={(asset) => setAssets((previous) => [...previous, asset])} />
+    <CatalogImageField compact profile="category" title="Ikon Kategori" value={form.iconUrl} onChange={(value) => set('iconUrl', value)} onValidityChange={setImageReady} onUploaded={(asset) => setAssets((previous) => [...previous, asset])} />
     <Field label="Deskripsi (opsional)"><TextArea rows={3} value={form.description || ''} onChange={(e) => set('description', e.target.value)} placeholder="Jelaskan kategori secara singkat…" /></Field>
     <Toggle checked={form.isActive} onChange={(value) => set('isActive', value)} label="Tampilkan di Toko" />
     <div className="catalog-editor-footer"><Button tone="ghost" onClick={cancel}>Batal</Button><button className="admin-button admin-button--primary" disabled={busy}>{busy ? 'Menyimpan…' : item ? 'Simpan Perubahan' : 'Tambah Kategori'}</button></div>
@@ -451,7 +451,7 @@ function GameForm({ item, onDone, onCancel, onDirtyChange }) {
     <ErrorBox error={error} />
     <Field label="Nama Game"><TextInput value={form.name} maxLength={120} onChange={(e) => set('name', e.target.value)} required placeholder="Contoh: Mobile Legends: Bang Bang" /></Field>
     <Field label="Penerbit (opsional)"><TextInput value={form.publisher || ''} onChange={(e) => set('publisher', e.target.value)} placeholder="Contoh: Moonton" /></Field>
-    <CatalogImageField compact title="Logo Game" value={form.imageUrl} onChange={(value) => set('imageUrl', value)} onValidityChange={setImageReady} onUploaded={(asset) => setAssets((previous) => [...previous, asset])} />
+    <CatalogImageField compact profile="game" title="Logo Game" value={form.imageUrl} onChange={(value) => set('imageUrl', value)} onValidityChange={setImageReady} onUploaded={(asset) => setAssets((previous) => [...previous, asset])} />
     <Toggle checked={form.isActive} onChange={(value) => set('isActive', value)} label="Tampilkan di Toko" />
     <Toggle checked={form.isPopular} onChange={(value) => set('isPopular', value)} label="Tampilkan sebagai Game Populer" />
     <section className="catalog-game-services">
@@ -496,7 +496,7 @@ function VariantEditor({ productId, detail, onReload, section = 'variants' }) {
     {section === 'inputs' && !supportsInputSchema && <div className="catalog-editor-empty"><strong>Produk ini tidak memerlukan isian pembeli.</strong><p>Isian tersedia untuk Item Game dan top up via ID atau login.</p></div>}
     {editing !== undefined && <Modal title={editing ? 'Ubah Varian' : 'Tambah Varian'} onClose={() => setEditing(undefined)}><VariantForm item={editing} kind={detail.kind} siblings={detail.variants || []} onSave={(form, assets, markHandled) => saveVariant(form, editing?.id, assets, markHandled)} onCancel={() => setEditing(undefined)} /></Modal>}
     {voucherVariant && <Modal title={`${voucherVariant.name} · Kode Voucher Terenkripsi`} onClose={() => setVoucherVariant(null)} wide><GameVoucherInventory productId={productId} variant={voucherVariant} onStockChanged={onReload} /></Modal>}
-    {imageEditing !== undefined && <Modal title={imageEditing ? 'Ubah Gambar' : 'Tambah Gambar'} onClose={() => setImageEditing(undefined)}><ImageForm item={imageEditing} onSave={(form, assets, markHandled) => saveImage(form, imageEditing?.id, assets, markHandled)} onCancel={() => setImageEditing(undefined)} /></Modal>}
+    {imageEditing !== undefined && <Modal title={imageEditing ? 'Ubah Gambar' : 'Tambah Gambar'} onClose={() => setImageEditing(undefined)}><ImageForm kind={detail.kind} item={imageEditing} onSave={(form, assets, markHandled) => saveImage(form, imageEditing?.id, assets, markHandled)} onCancel={() => setImageEditing(undefined)} /></Modal>}
     {fieldEditing !== undefined && <Modal title={fieldEditing ? 'Ubah Isian Pembeli' : 'Tambah Isian Pembeli'} onClose={() => setFieldEditing(undefined)}><InputFieldForm item={fieldEditing} fulfillmentMethod={detail.fulfillmentMethod} gameItem={detail.kind === 'GameItem'} onSave={(form) => saveInputField(form, fieldEditing?.id)} onCancel={() => setFieldEditing(undefined)} /></Modal>}
   </div>
 }
@@ -519,14 +519,14 @@ function VariantForm({ item, kind, siblings = [], onSave, onCancel }) {
     {kind === 'Joki' && <>
       <Field label="Rank awal (opsional)" error={fieldErrors.rankFrom} count={`${String(form.rankFrom || '').trim().length}/80 karakter`} hint="Maksimal 80 karakter. Isi berpasangan."><TextInput value={form.rankFrom || ''} required={Boolean(form.rankTo)} onChange={e => set('rankFrom', e.target.value)} onBlur={() => validateBlur('rankFrom')} placeholder="Epic V" /></Field>
       <Field label="Target rank (opsional)" error={fieldErrors.rankTo} count={`${String(form.rankTo || '').trim().length}/80 karakter`} hint="Maksimal 80 karakter. Isi berpasangan."><TextInput value={form.rankTo || ''} required={Boolean(form.rankFrom)} onChange={e => set('rankTo', e.target.value)} onBlur={() => validateBlur('rankTo')} placeholder="Legend V" /></Field>
-      {form.rankFrom && form.rankTo && ['rankFromIconUrl','rankToIconUrl'].map((key,index) => <section key={key} className="catalog-variant-icon-panel"><CatalogImageField title={index ? 'Ikon target rank' : 'Ikon rank awal'} compact uploadPath="/media/catalog/variant-icon" value={form[key] || ''} onChange={url => set(key,url)} onUploaded={asset => setAssets(old => [...old,asset])} /><Button tone="ghost" onClick={() => set(key,'')}>Hapus ikon</Button></section>)}
+      {form.rankFrom && form.rankTo && ['rankFromIconUrl','rankToIconUrl'].map((key,index) => <section key={key} className="catalog-variant-icon-panel"><CatalogImageField title={index ? 'Ikon target rank' : 'Ikon rank awal'} profile="variant" compact uploadPath="/media/catalog/variant-icon" value={form[key] || ''} onChange={url => set(key,url)} onUploaded={asset => setAssets(old => [...old,asset])} /><Button tone="ghost" onClick={() => set(key,'')}>Hapus ikon</Button></section>)}
     </>}
     <Field label="Kode SKU" required error={fieldErrors.sku} count={`${String(form.sku || '').trim().length}/100 karakter`} hint='Minimal 2, maksimal 100 karakter. Huruf, angka, tanda hubung, atau underscore. Kode unik seluruh katalog.'><TextInput  value={form.sku} onChange={(e) => set('sku', e.target.value.toUpperCase())} onBlur={() => validateBlur('sku')} required placeholder={login ? 'GI-LOGIN-60' : undefined} /></Field>
     {kind !== 'Merchandise' && <Field label="Kelompok Paket (opsional)" error={fieldErrors.groupName} count={`${String(form.groupName || '').trim().length}/80 karakter`} hint='Maksimal 80 karakter. Kosongkan jika tidak perlu pengelompokan.'><TextInput  value={form.groupName || ''} onChange={(e) => set('groupName', e.target.value)} onBlur={() => validateBlur('groupName')} /></Field>}
     <Field label="Harga Jual" required error={fieldErrors.price} hint={login ? 'Rupiah bulat, minimal Rp1.' : 'Rupiah bulat, minimal Rp0.'}><TextInput type="number" min={login ? 1 : 0} step={1} value={form.price} onChange={(e) => set('price', e.target.value)} onBlur={() => validateBlur('price')} required /></Field>
     {priceWarning && <div className="catalog-price-advice" role="status"><AlertTriangle size={18} /><div><strong>Periksa pola harga varian</strong><p>{priceWarning}</p><label><input type="checkbox" checked={acknowledgePrice} onChange={(e) => setAcknowledgePrice(e.target.checked)} /> Saya sudah memeriksa harga ini dan ingin melanjutkan.</label></div></div>}
     <section className="catalog-variant-icon-panel">
-      <CatalogImageField title="Ikon Varian (opsional)" value={form.iconUrl || ''} uploadPath="/media/catalog/variant-icon" compact onChange={(url) => { set('iconUrl', url); setError('') }} onUploaded={(asset) => setAssets((old) => [...old, asset])} onValidityChange={setImageReady} />
+      <CatalogImageField profile="variant" optional title="Ikon Varian (opsional)" value={form.iconUrl || ''} uploadPath="/media/catalog/variant-icon" compact onChange={(url) => { set('iconUrl', url); setError('') }} onUploaded={(asset) => setAssets((old) => [...old, asset])} onValidityChange={setImageReady} />
       <p className="catalog-muted">Ikon ditampilkan di pilihan paket pada toko. Dioptimasi otomatis menjadi WebP, maksimal 256 px dan target 100 KB.</p>
       {form.iconUrl && <Button tone="ghost" onClick={() => { set('iconUrl', ''); setImageReady(true); setError('') }}>Hapus Ikon Varian</Button>}
     </section>
@@ -540,7 +540,7 @@ function VariantForm({ item, kind, siblings = [], onSave, onCancel }) {
     <div className="admin-form-actions"><Button tone="ghost" onClick={onCancel}>Batal</Button><button className="admin-button admin-button--primary" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan Varian'}</button></div>
   </form>
 }
-function ImageForm({ item, onSave, onCancel }) {
+function ImageForm({ kind, item, onSave, onCancel }) {
   const [form, setForm] = useState(item || { url: '', altText: '', sortOrder: 0 })
   const [assets, setAssets] = useState([])
   const markAssetsHandled = useCatalogAssetCleanup(assets)
@@ -548,7 +548,7 @@ function ImageForm({ item, onSave, onCancel }) {
   const [error, setError] = useState('')
   async function cancel() { await discardCatalogAssets(assets); markAssetsHandled(); onCancel() }
   return <form className="catalog-compact-form" onSubmit={(event) => { event.preventDefault(); if (!form.url || !imageReady) { setError('Gambar belum dapat dimuat. Unggah gambar yang valid.'); return } onSave(form, assets, markAssetsHandled) }}>
-    <CatalogImageField title="Gambar Galeri" value={form.url} onChange={(url) => setForm((previous) => ({ ...previous, url }))} onUploaded={(asset) => setAssets((previous) => [...previous, asset])} onValidityChange={setImageReady} />
+    <CatalogImageField profile={kind === 'Merchandise' ? 'merchandise' : kind === 'GameAccount' ? 'accountGallery' : 'article'} title="Gambar Galeri" value={form.url} onChange={(url) => setForm((previous) => ({ ...previous, url }))} onUploaded={(asset) => setAssets((previous) => [...previous, asset])} onValidityChange={setImageReady} />
     <Field label="Keterangan Gambar"><TextInput value={form.altText || ''} onChange={(event) => setForm({ ...form, altText: event.target.value })} placeholder="Contoh: Tampilan dalam game" /></Field>
     <ErrorBox error={error} /><div className="catalog-editor-footer"><Button tone="ghost" onClick={cancel}>Batal</Button><button className="admin-button admin-button--primary">Simpan Gambar</button></div>
   </form>
@@ -595,7 +595,7 @@ function ProductEditor({ item, categories, games, onDone }) {
   const initialCategory = categories.find((category) => category.id === item?.categoryId) || categories[0]
   const initial = useMemo(() => item ? { ...item } : {
     categoryId: initialCategory?.id || '', gameId: '', name: '', slug: '', shortDescription: '',
-    description: '', thumbnailUrl: '', kind: initialCategory?.kind || 'TopUpGame',
+    description: '', thumbnailUrl: '', heroDesktopUrl: '', heroMobileUrl: '', kind: initialCategory?.kind || 'TopUpGame',
     isActive: true, isFeatured: false, sortOrder: 0,
   }, [item])
   const [form, setForm] = useState(initial)
@@ -611,7 +611,8 @@ function ProductEditor({ item, categories, games, onDone }) {
   const login = form.kind === 'TopUpLogin'
   const topUpId = form.kind === 'TopUpGame'
   const game = games.find(entry => entry.id === form.gameId)
-  const [imageReady, setImageReady] = useState(!initial.thumbnailUrl)
+  const [mediaReady, setMediaReady] = useState({})
+  const setReady = (key, ready) => setMediaReady(old => old[key] === ready ? old : {...old,[key]:ready})
   const dirty = JSON.stringify(form) !== JSON.stringify(savedForm)
   const tabHasChanges = (tab) => isProductTabDirty(savedForm, form, tab)
   const tabDirty = tabHasChanges(activeTab)
@@ -638,7 +639,7 @@ function ProductEditor({ item, categories, games, onDone }) {
     const keys = PRODUCT_EDITOR_FIELDS[activeTab] || []
     setForm((previous) => ({ ...previous, ...Object.fromEntries(keys.map((key) => [key, savedForm[key]])) }))
     setError(''); setNotice(''); setFieldErrors({})
-    if (activeTab === 'images') setImageReady(!savedForm.thumbnailUrl)
+    if (activeTab === 'images') setMediaReady({})
   }
   async function save(event) {
     event.preventDefault(); setError(''); setNotice('')
@@ -648,13 +649,13 @@ function ProductEditor({ item, categories, games, onDone }) {
       if (Object.keys(errors).length) return
     }
     setBusy(true)
-    if (activeTab === 'images' && form.thumbnailUrl && !imageReady) { setError('Gambar produk tidak dapat dimuat. Unggah gambar pengganti.'); setBusy(false); return }
+    if (activeTab === 'images' && Object.values(mediaReady).some(ready => ready === false)) { setError('Gambar produk tidak dapat dimuat. Unggah gambar pengganti.'); setBusy(false); return }
     const nextSaved = item ? mergeProductTab(savedForm, form, activeTab) : { ...form }
     const fulfillmentMethod = fulfillmentForKind(nextSaved.kind)
     const payload = {
       categoryId: nextSaved.categoryId, gameId: nextSaved.gameId || null, name: String(nextSaved.name || '').trim(),
       slug: item?.slug || slugify(nextSaved.name), shortDescription: nextSaved.shortDescription?.trim() || null,
-      description: nextSaved.description?.trim() || null, thumbnailUrl: nextSaved.thumbnailUrl || null, kind: nextSaved.kind,
+      description: nextSaved.description?.trim() || null, thumbnailUrl: nextSaved.thumbnailUrl || null, heroDesktopUrl: nextSaved.heroDesktopUrl || '', heroMobileUrl: nextSaved.heroMobileUrl || '', kind: nextSaved.kind,
       fulfillmentMethod, requiresGameAccountValidation: fulfillmentMethod === 'AUTO_ID',
       isActive: nextSaved.isActive, isFeatured: nextSaved.isFeatured, sortOrder: Number(nextSaved.sortOrder || 0),
     }
@@ -663,12 +664,12 @@ function ProductEditor({ item, categories, games, onDone }) {
         method: item ? 'PUT' : 'POST', body: JSON.stringify(payload),
       })
       if (activeTab === 'images') {
-        await discardCatalogAssets(assets, nextSaved.thumbnailUrl)
+        await discardCatalogAssets(assets, [nextSaved.thumbnailUrl, nextSaved.heroDesktopUrl, nextSaved.heroMobileUrl])
         setAssets([])
       }
       if (item) {
         setSavedForm(nextSaved)
-        if (activeTab === 'information') await loadDetail()
+        if (activeTab === 'information' || activeTab === 'images') await loadDetail()
         setNotice(activeTab === 'information' ? 'Informasi berhasil disimpan.' : activeTab === 'images' ? 'Gambar utama berhasil disimpan.' : 'Penayangan berhasil disimpan.')
       } else {
         markAssetsHandled()
@@ -705,7 +706,12 @@ function ProductEditor({ item, categories, games, onDone }) {
 
         </div>
         <div className="catalog-form-stack">
-          {activeTab === 'images' && <section className="catalog-form-card"><CatalogImageField title="Gambar Utama Produk" value={form.thumbnailUrl} onChange={(value) => set('thumbnailUrl', value)} onValidityChange={setImageReady} onUploaded={(asset) => setAssets((old) => [...old, asset])} /></section>}
+          {activeTab === 'images' && <section className="catalog-form-card"><h2>Gambar Produk</h2><p className="catalog-muted">Thumbnail dipakai di katalog dan keranjang. Background terpisah untuk halaman detail desktop dan mobile; jika kosong, gambar lama tetap digunakan.</p><div className="responsive-media-grid">
+            <CatalogImageField key="thumbnail" profile={form.kind === 'Merchandise' ? 'merchandise' : 'thumbnail'} title="Thumbnail Produk" value={form.thumbnailUrl} onChange={value => set('thumbnailUrl', value)} onValidityChange={ready => setReady('thumbnailUrl', ready)} onUploaded={asset => setAssets(old => [...old, asset])} />
+            {form.kind !== 'Merchandise' && <>
+            <CatalogImageField profile="desktop" optional title="Background Desktop (opsional)" value={form.heroDesktopUrl} onChange={value => set('heroDesktopUrl', value)} onValidityChange={ready => setReady('heroDesktopUrl', ready)} onUploaded={asset => setAssets(old => [...old, asset])} />
+            <CatalogImageField profile="mobile" optional title="Background Mobile (opsional)" value={form.heroMobileUrl} onChange={value => set('heroMobileUrl', value)} onValidityChange={ready => setReady('heroMobileUrl', ready)} onUploaded={asset => setAssets(old => [...old, asset])} />
+            </>}</div></section>}
           {activeTab === 'information' && <section className="catalog-form-card"><h2>Pratinjau Produk</h2>{topUpId ? <TopUpIdPreview product={{ ...detail, ...form, slug: form.slug || slugify(form.name), name: form.name || 'Nama Produk', game, gameName: game?.name, gamePublisher: game?.publisher, category: categories.find(entry => entry.id === form.categoryId), variants: (detail?.variants || []).filter(variant => variant.isActive !== false), isAvailable: detail ? detail.isAvailable !== false && form.isActive : form.isActive }} /> : login ? <div className="catalog-login-preview"><p className="catalog-muted">Kartu katalog customer</p><div className="search-page--browse"><div className="search-catalog--with-favorites"><CatalogCard preview product={{ ...form, name: form.name || 'Nama Produk', gameName: game?.name, gamePublisher: game?.publisher, isAvailable: true }} categoryLabel={PRODUCT_LABELS[form.kind]} /></div></div><p className="catalog-muted">Halaman detail • sebelum pilihan paket</p><div className="catalog-login-detail-preview"><strong>{game?.name || form.name || 'Nama game'}</strong><small>{game?.publisher || 'Publisher'}</small>{form.shortDescription && <p>{form.shortDescription}</p>}{form.description && <div><b>Detail Produk</b><p>{form.description}</p></div>}</div><p className="catalog-muted">Preview mengikuti perubahan yang belum disimpan.</p></div> : <><div className="catalog-customer-preview">
             <div className="catalog-customer-preview-image">{form.thumbnailUrl ? <img src={form.thumbnailUrl} alt="" /> : <Package size={27} />}</div>
             <div><strong>{form.name || 'Nama Produk'}</strong><small>{PRODUCT_LABELS[form.kind] || 'Jenis produk'} · {categories.find((entry) => entry.id === form.categoryId)?.name || 'Kategori'}</small>

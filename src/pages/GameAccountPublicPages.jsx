@@ -1,4 +1,5 @@
 import GameServiceTabs from '../components/GameServiceTabs'
+import ResponsiveArtwork from '../components/ResponsiveArtwork'
 import { Bone, LoadingRegion, ProductSkeleton, SkeletonItems, SkeletonLines } from '../components/Skeleton'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useMemo, useState } from 'react'
@@ -233,7 +234,7 @@ export function GameAccountDetailPage({ gameSlug, accountSlug }) {
     </main> : error || !product ? <main className="ga-detail-page ga-container"><StateMessage>{error || copy.listingNotFound}</StateMessage></main>
       : <main className="ga-detail-page">
         <section className="ga-detail-hero ga-live-hero">
-          {product.images?.[0]?.url && <img className="ga-detail-hero-bg" src={product.images[0].url} alt="" />}
+          {(product.heroDesktopUrl || product.heroMobileUrl || product.images?.[0]?.url) && <ResponsiveArtwork className="ga-detail-hero-bg" desktop={product.heroDesktopUrl || product.images?.[0]?.url} mobile={product.heroMobileUrl} fallback={product.images?.[0]?.url || product.thumbnailUrl} alt="" /> }
           <div className="ga-detail-scrim" />
           <div className="ga-detail-hero-content">
             <div className="ga-hero-thumb"><GameArtwork image={product.thumbnailUrl || product.game?.imageUrl} name={product.name} /></div>

@@ -1,4 +1,5 @@
 import GameServiceTabs from '../components/GameServiceTabs'
+import ResponsiveArtwork from '../components/ResponsiveArtwork'
 import { ProductSkeleton } from '../components/Skeleton'
 import { groupLoginVariants } from '../services/groupLoginVariants'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
@@ -261,13 +262,7 @@ export default function ProductDetailLoginPage({ slug = 'genshin-impact', initia
           <>
             {/* Reuse the exact Top Up via ID hero structure and responsive layout. */}
             <section className="product-hero pdp-figma-hero">
-              <img className="pdp-hero-image" src={cover.hero} alt="" decoding="async"
-                onError={(event) => {
-                  if (event.currentTarget.dataset.fallback !== '1') {
-                    event.currentTarget.dataset.fallback = '1'
-                    event.currentTarget.src = cover.cover
-                  }
-                }} />
+              <ResponsiveArtwork className="pdp-hero-image" desktop={product.heroDesktopUrl || cover.hero} mobile={product.heroMobileUrl} fallback={cover.hero || cover.cover} alt="" decoding="async" />
               <div className="product-hero__shade" />
               <div className="product-detail-container product-hero__content">
                 <div className="product-game-cover">

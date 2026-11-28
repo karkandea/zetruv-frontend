@@ -24,6 +24,7 @@ export const bannerPayload = (form, sortOrder) => ({
   title: form.title.trim(),
   subtitle: form.subtitle.trim(),
   imageUrl: form.imageUrl.trim(),
+  mobileImageUrl: form.mobileImageUrl?.trim() || '',
   primaryCtaLabel: form.primaryCtaLabel?.trim() || null,
   primaryCtaUrl: form.primaryCtaUrl || null,
   secondaryCtaLabel: form.secondaryCtaLabel?.trim() || null,

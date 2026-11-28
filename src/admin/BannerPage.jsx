@@ -5,6 +5,7 @@ import {
   Plus, Smartphone, Trash2, UploadCloud,
 } from 'lucide-react'
 import { cmsRequest } from './api'
+import CatalogImageField from './CatalogImageField'
 import { bannerPayload, bannerState, MAX_BANNER_BYTES, shiftItem, toLocalInput, validateBanner } from './bannerUtils'
 import './banner-management.css'
 
@@ -43,7 +44,7 @@ function StatusBadge({ status }) {
 
 function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved, onCancel }) {
   const original = useMemo(() => ({
-    title: item?.title || '', subtitle: item?.subtitle || '', imageUrl: item?.imageUrl || '',
+    title: item?.title || '', subtitle: item?.subtitle || '', imageUrl: item?.imageUrl || '', mobileImageUrl: item?.mobileImageUrl || '',
     primaryCtaLabel: item?.primaryCtaLabel || '', primaryCtaUrl: item?.primaryCtaUrl || '',
     secondaryCtaLabel: item?.secondaryCtaLabel || '', secondaryCtaUrl: item?.secondaryCtaUrl || '',
     isActive: item?.isActive ?? true,
@@ -52,6 +53,8 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
   }), [item])
   const [form, setForm] = useState(original)
   const [imageState, setImageState] = useState(item?.imageUrl ? 'loading' : 'error')
+  const [desktopReady, setDesktopReady] = useState(false)
+  const [mobileReady, setMobileReady] = useState(!item?.mobileImageUrl)
   const [imageMessage, setImageMessage] = useState('')
   const [uploadInfo, setUploadInfo] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -80,7 +83,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
   const update = (field, value) => { setForm((previous) => ({ ...previous, [field]: value })); setError('') }
 
   async function cleanupUnused(keepUrl = '') {
-    await Promise.allSettled(newAssets.filter((asset) => asset.url !== keepUrl).map((asset) => cmsRequest(`/media/${asset.id}`, { method: 'DELETE' })))
+    await Promise.allSettled(newAssets.filter((asset) => !(Array.isArray(keepUrl) ? keepUrl : [keepUrl]).includes(asset.url)).map((asset) => cmsRequest(`/media/${asset.id}`, { method: 'DELETE' })))
   }
 
   async function close() {
@@ -116,14 +119,14 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
 
   async function submit(event) {
     event.preventDefault()
-    const problem = validateBanner(form, imageState === 'loaded')
+    const problem = (!desktopReady || !mobileReady) ? 'Selesaikan unggah atau crop gambar sebelum menyimpan.' : validateBanner(form, true)
     if (problem) { setError(problem); return }
     setBusy(true); setError('')
     try {
       await cmsRequest(item ? `/homepage/heroes/${item.id}` : '/homepage/heroes', {
         method: item ? 'PUT' : 'POST', body: JSON.stringify(bannerPayload(form, item?.sortOrder ?? nextOrder)),
       })
-      await cleanupUnused(form.imageUrl)
+      await cleanupUnused([form.imageUrl, form.mobileImageUrl])
       onSaved()
     } catch (err) { setError(err.message || 'Banner gagal disimpan.') }
     finally { setBusy(false) }
@@ -136,15 +139,11 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
       <div className="cms-editor-columns">
         <div className="cms-editor-stack">
           <section className="cms-panel-block"><h2><span>1</span> Gambar Banner</h2>
-            {uploadSupported ? <div className="cms-dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); uploadFile(event.dataTransfer.files[0]) }}>
-              <UploadCloud size={31} strokeWidth={1.65} /><strong>{uploading ? 'Mengunggah dan mengoptimasi…' : 'Pilih atau seret gambar ke sini'}</strong>
-              <span>JPG, PNG, WebP · Maksimal 3 MB</span>
-              <button className="admin-button admin-button--ghost" type="button" disabled={uploading} onClick={() => fileRef.current?.click()}>{form.imageUrl ? 'Ganti Gambar' : 'Pilih Gambar'}</button>
-              <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => uploadFile(event.target.files?.[0])} aria-label="Pilih gambar banner" hidden />
-            </div> : <div className="cms-upload-unavailable"><AlertCircle size={19} /> Unggah gambar belum tersedia di server CMS ini. Fitur akan aktif setelah layanan penyimpanan banner siap.</div>}
-            {imageMessage && <p role="alert" className="cms-form-error"><AlertCircle size={16} />{imageMessage}</p>}
-            {uploadInfo && <p className="cms-upload-success"><CheckCircle2 size={16} /> {uploadInfo}</p>}
-            <p className="cms-helper">Gambar akan dioptimasi menjadi WebP dan disimpan oleh sistem. Ukuran optimal mengikuti tampilan toko.</p>
+            {uploadSupported ? <div className="responsive-media-grid">
+              <CatalogImageField profile="bannerDesktop" title="Banner Desktop" uploadPath="/media/banner" value={form.imageUrl} onChange={value => update('imageUrl', value)} onValidityChange={setDesktopReady} onUploaded={asset => setNewAssets(old => [...old, asset])} />
+              <CatalogImageField profile="bannerMobile" optional title="Banner Mobile (opsional)" uploadPath="/media/banner" value={form.mobileImageUrl} onChange={value => update('mobileImageUrl', value)} onValidityChange={setMobileReady} onUploaded={asset => setNewAssets(old => [...old, asset])} />
+            </div> : <div className="cms-upload-unavailable"><AlertCircle size={19} /> Unggah gambar belum tersedia.</div>}
+            <p className="cms-helper">Gunakan artwork tanpa teks promosi; judul, deskripsi dan tombol ditampilkan oleh toko. Jika mobile kosong, gambar desktop digunakan.</p>
           </section>
           <section className="cms-panel-block"><h2><span>2</span> Teks Banner</h2>
             <label className="cms-input-field" htmlFor={`${formId}-title`}>Judul Banner<input id={`${formId}-title`} maxLength={160} value={form.title} onChange={(event) => update('title', event.target.value)} placeholder="Contoh: Promo Top Up Mobile Legends" required /></label>
@@ -161,7 +160,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
         </div>
         <div className="cms-editor-stack">
           <section className="cms-panel-block cms-preview-section"><div className="cms-preview-heading"><h2>Pratinjau Banner</h2><div className="cms-segmented"><button type="button" aria-pressed={previewMode === 'desktop'} onClick={() => setPreviewMode('desktop')}><Monitor size={15} /> Desktop</button><button type="button" aria-pressed={previewMode === 'mobile'} onClick={() => setPreviewMode('mobile')}><Smartphone size={15} /> Mobile</button></div></div>
-            <div className={`cms-preview-canvas cms-preview-canvas--${previewMode}`}><BannerPicture src={form.imageUrl} alt="Pratinjau gambar banner" onState={setImageState} />
+            <div className={`cms-preview-canvas cms-preview-canvas--${previewMode}`}><BannerPicture src={previewMode === 'mobile' ? form.mobileImageUrl || form.imageUrl : form.imageUrl} alt="Pratinjau gambar banner" onState={setImageState} />
               <div className="cms-preview-copy"><strong>{form.title || 'Judul Banner'}</strong><span>{form.subtitle || 'Deskripsi banner akan terlihat di sini.'}</span>{form.primaryCtaLabel && <em>{form.primaryCtaLabel}</em>}</div>
             </div>
             {imageState === 'error' && form.imageUrl && <p role="alert" className="cms-form-error"><AlertCircle size={16} /> Gambar tidak dapat dimuat. Unggah gambar baru sebelum menayangkan.</p>}

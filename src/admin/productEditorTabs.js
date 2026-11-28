@@ -1,6 +1,6 @@
 export const PRODUCT_EDITOR_FIELDS = {
   information: ['name', 'categoryId', 'gameId', 'kind', 'shortDescription', 'description'],
-  images: ['thumbnailUrl'],
+  images: ['thumbnailUrl', 'heroDesktopUrl', 'heroMobileUrl'],
   publishing: ['isActive', 'isFeatured', 'sortOrder'],
 }
 

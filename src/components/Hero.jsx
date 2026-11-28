@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { assets } from '../data/assets'
 import TrustStrip from './TrustStrip'
+import ResponsiveArtwork from './ResponsiveArtwork'
 
 function emptyBanner(copy) {
   return {
@@ -19,6 +20,7 @@ export function mapCmsHeroes(items = []) {
   return items.filter((item) => item?.id && item?.title).map((item) => ({
     id: item.id, theme: 'welcome', title: item.title, description: item.subtitle?.trim(),
     artwork: item.imageUrl || assets.homepageHeroArtwork,
+    mobileArtwork: item.mobileImageUrl,
     actions: [
       item.primaryCtaLabel && item.primaryCtaUrl && { label: item.primaryCtaLabel, href: item.primaryCtaUrl },
       item.secondaryCtaLabel && item.secondaryCtaUrl && { label: item.secondaryCtaLabel, href: item.secondaryCtaUrl, secondary: true },
@@ -116,17 +118,7 @@ export default function Hero({ items = [], loading = false }) {
               aria-hidden={index !== visibleIndex}
             >
               {banner.artwork && (
-                <img
-                  className="homepage-hero-card__art"
-                  src={banner.artwork}
-                  alt=""
-                  fetchPriority={index === 0 ? 'high' : 'auto'}
-                  decoding="async"
-                  onError={(event) => {
-                    const image = event.currentTarget
-                    if (image.src !== new URL(assets.homepageHeroArtwork, window.location.origin).href) image.src = assets.homepageHeroArtwork
-                  }}
-                />
+                <ResponsiveArtwork className="homepage-hero-card__art" desktop={banner.artwork} mobile={banner.mobileArtwork} fallback={banner.artwork || assets.homepageHeroArtwork} breakpoint={600} alt="" fetchPriority={index === 0 ? 'high' : 'auto'} decoding="async" />
               )}
               {banner.images && (
                 <div className={`homepage-hero-card__visual homepage-hero-card__visual--${banner.theme}`} aria-hidden="true">

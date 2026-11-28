@@ -219,7 +219,7 @@
   overflow: hidden;
   background: #081337;
 }
-.product-detail-page .pdp-figma-hero > .pdp-hero-image {
+.product-detail-page .pdp-figma-hero > .pdp-hero-image, .product-detail-page .pdp-figma-hero > picture > .pdp-hero-image {
   position: absolute;
   z-index: 0;
   inset: 0;
