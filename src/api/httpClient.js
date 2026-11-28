@@ -30,3 +30,21 @@ export async function apiRequest(path, options = {}) {
   if (response.status === 204) return null
   return response.json()
 }
+
+export async function downloadInvoicePdf(path, token, invoiceNumber) {
+  if (!baseUrl || !token || !/^\/(?:me|cms)\/orders\/[0-9a-f-]{36}\/invoice$/i.test(path)) throw new Error('Invoice unavailable')
+  const response = await fetch(baseUrl + path, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/pdf' } })
+  if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('application/pdf')) {
+    throw new Error('Invoice unavailable')
+  }
+  const blob = await response.blob()
+  if (!blob.size || blob.size > 2000000) throw new Error('Invalid invoice')
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = String(invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '_') + '.pdf'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

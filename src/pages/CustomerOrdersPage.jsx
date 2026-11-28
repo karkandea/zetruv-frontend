@@ -1,7 +1,7 @@
 import { Bone, LoadingRegion, SkeletonItems, SkeletonLines } from '../components/Skeleton'
 import { useEffect, useId, useState } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Package, RefreshCw, Star } from 'lucide-react'
-import { apiRequest } from '../api/httpClient'
+import { ArrowLeft, ArrowRight, CheckCircle2, Download, FileText, Package, RefreshCw, Star } from 'lucide-react'
+import { apiRequest, downloadInvoicePdf } from '../api/httpClient'
 import AuthModal from '../components/AuthModal'
 import { useNavbarLanguage } from '../hooks/useNavbarLanguage'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
@@ -140,6 +140,7 @@ function CustomerOrdersContent({ token, orderId, group, listUrl, login }) {
     body = <OrdersSkeleton orderId={orderId} label={copy.loadingOrders} />
   } else if (orderId) {
     body = <OrderStatusDetails order={current.data} onRefresh={refresh}
+      invoiceAction={<CustomerInvoice order={current.data} token={token} onRefresh={refresh} />}
       itemAction={item => <>
         {current.data.paymentState === 'Paid' && item.kind === 'GameVoucher' && item.fulfillmentStatus === 'Completed' &&
           <VoucherCodes orderId={orderId} itemId={item.id} token={token} />}
@@ -288,4 +289,34 @@ function VoucherCodes({ orderId, itemId, token }) {
       </button>}
     {state === 'error' && <p role="alert">{copy.voucherCodesLoadError}</p>}
   </div>
+}
+
+function CustomerInvoice({ order, token, onRefresh }) {
+  const copy = useStorefrontCopy()
+  const language = useNavbarLanguage()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  const invoice = order.invoice
+  useEffect(() => {
+    if (invoice?.status !== 'Pending') return
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible') onRefresh() }, 10000)
+    return () => window.clearInterval(id)
+  }, [invoice?.status, onRefresh])
+  if (!invoice && order.paymentState !== 'Paid') return null
+  async function download() {
+    setBusy(true); setError(false)
+    try { await downloadInvoicePdf('/me/orders/' + order.id + '/invoice', token, invoice.number) }
+    catch { setError(true) }
+    finally { setBusy(false) }
+  }
+  return <section className="customer-invoice">
+    <div className="customer-invoice__icon"><FileText size={22} aria-hidden="true"/></div>
+    <div className="customer-invoice__copy">
+      <h3>{copy.invoice}</h3>
+      {invoice && <p>{invoice.number} · {dateTime(invoice.issuedAt, language)}</p>}
+      {!invoice ? <p>{copy.invoiceUnavailable}</p> : invoice.status === 'Pending' ? <p role="status">{copy.invoicePreparing}</p> : invoice.status === 'Failed' ? <p role="status">{copy.invoiceUnavailable}</p> : null}
+      {error && <p role="alert">{copy.invoiceDownloadError}</p>}
+    </div>
+    {invoice?.available ? <button className="account-btn account-btn--outline customer-invoice__action" disabled={busy} onClick={download}><Download size={16} aria-hidden="true"/>{copy.downloadInvoice} PDF</button> : <button type="button" className="account-btn account-btn--outline customer-invoice__action" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true"/>{copy.refreshOrders}</button>}
+  </section>
 }

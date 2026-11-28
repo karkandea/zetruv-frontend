@@ -56,9 +56,13 @@ try {
     await page.route(`**/api/v1/me/orders/${fakeOrder.orderId}`, route => {
       assert.equal(route.request().headers().authorization, 'Bearer ' + accessToken)
       const { orderAccessToken, ...detail } = fakeOrder
-      return route.fulfill({ json: { ...detail, id: fakeOrder.orderId, status: 'Completed', paymentState: 'Paid',
+      return route.fulfill({ json: { ...detail, id: fakeOrder.orderId, status: 'Completed', paymentState: 'Paid', invoice: {number:'INV-ZTR-QA', status:'Ready', issuedAt:'2026-11-28T00:00:00Z', available:true},
         items: [{ ...detail.items[0], id: voucherItemId, kind: 'GameVoucher', fulfillmentStatus: 'Completed' }],
       } })
+    })
+    await page.route(`**/api/v1/me/orders/${fakeOrder.orderId}/invoice`, route => {
+      assert.equal(route.request().headers().authorization, 'Bearer ' + accessToken)
+      return route.fulfill({contentType:'application/pdf',body:'%PDF-1.4\n%%EOF\n'})
     })
     await page.route(`**/api/v1/me/orders/${fakeOrder.orderId}/items/${voucherItemId}/voucher-codes`, route => {
       assert.equal(route.request().headers().authorization, 'Bearer ' + accessToken)
@@ -214,6 +218,9 @@ try {
     await page.getByRole('link', { name: 'Lihat detail ' + fakeOrder.orderNumber }).click()
     await page.getByRole('heading', { name: 'Detail Pesanan' }).waitFor()
     await page.getByText('Dibayar', { exact: true }).waitFor()
+    const [download] = await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Unduh Invoice PDF'}).click()])
+    assert.equal(download.suggestedFilename(),'INV-ZTR-QA.pdf')
+    assert.equal(await download.failure(),null)
     assert.equal(revealRequests, 0)
     await page.getByRole('button', { name: 'Tampilkan Kode Voucher' }).click()
     await page.getByText('SYNTHETIC-VOUCHER-QA').waitFor()
