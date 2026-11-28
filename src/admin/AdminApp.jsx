@@ -29,6 +29,7 @@ import './catalog-ux.css'
 import './product-editor-tabs.css'
 import './product-variant-table.css'
 import { CatalogCard } from '../pages/SearchPage'
+import { TopUpProductHero, TopUpSelectionPanel } from '../components/TopUpProductPresentation'
 import { productCatalogErrors, variantCatalogErrors, catalogServerField } from './catalogLoginValidation'
 import './catalog-login-validation.css'
 
@@ -570,6 +571,21 @@ function InputFieldForm({ item, fulfillmentMethod, gameItem, onSave, onCancel })
 
 
 
+function TopUpIdPreview({ product }) {
+  const variants = product.variants || []
+  const selected = variants.find(item => item.isAvailable !== false && (item.stockQuantity == null || item.stockQuantity > 0)) || variants[0]
+  return <div className="catalog-topup-id-preview">
+    <p className="catalog-muted">Kartu katalog customer · hanya nama, gambar, dan penerbit</p>
+    <div className="catalog-login-preview"><div className="search-page--browse"><div className="search-catalog--with-favorites"><CatalogCard preview product={product} categoryLabel="Top Up Games" /></div></div></div>
+    <p className="catalog-muted">Halaman produk · tampilan aktual bagian yang diedit</p>
+    <div className="product-detail-page catalog-topup-id-canvas">
+      <TopUpProductHero product={product} />
+      <TopUpSelectionPanel preview product={product} selectedId={selected?.id} />
+    </div>
+    <p className="catalog-muted">Preview mengikuti draft tanpa menyimpan. Checkout dan ulasan tidak disertakan; deskripsi kosong tidak ditampilkan.</p>
+  </div>
+}
+
 function ProductEditor({ item, categories, games, onDone }) {
   const initialCategory = categories.find((category) => category.id === item?.categoryId) || categories[0]
   const initial = useMemo(() => item ? { ...item } : {
@@ -588,6 +604,7 @@ function ProductEditor({ item, categories, games, onDone }) {
   const [busy, setBusy] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
   const login = form.kind === 'TopUpLogin'
+  const topUpId = form.kind === 'TopUpGame'
   const game = games.find(entry => entry.id === form.gameId)
   const [imageReady, setImageReady] = useState(!initial.thumbnailUrl)
   const dirty = JSON.stringify(form) !== JSON.stringify(savedForm)
@@ -676,15 +693,15 @@ function ProductEditor({ item, categories, games, onDone }) {
             <Field label="Game" required={['GameAccount','GameItem','TopUpLogin'].includes(form.kind)} error={fieldErrors.gameId} hint={['GameAccount','GameItem','TopUpLogin'].includes(form.kind) ? 'Wajib memilih game terkait.' : 'Opsional, pilih game terkait jika ada.'}>
               <Select required={['GameAccount', 'GameItem', 'TopUpLogin'].includes(form.kind)} value={form.gameId || ''} onChange={(e) => set('gameId', e.target.value)} onBlur={() => validateBlur('gameId')} options={[{ value: '', label: 'Pilih game' }, ...games.map((value) => ({ value: value.id, label: value.name }))]} />
             </Field>
-            <Field label={login ? 'Deskripsi Singkat' : 'Deskripsi Singkat (opsional)'} required={login} error={fieldErrors.shortDescription} count={`${String(form.shortDescription || '').trim().length}/160 karakter`} hint={login ? 'Minimal 10, maksimal 160 karakter.' : 'Opsional, maksimal 160 karakter.'}><TextArea rows={3}  required={login} value={form.shortDescription || ''} onChange={(e) => set('shortDescription', e.target.value)} onBlur={() => validateBlur('shortDescription')} placeholder="Tulis keunggulan utama produk…" /></Field>
-            <Field label={login ? 'Detail Produk (opsional)' : 'Detail Produk'} error={fieldErrors.description} count={`${String(form.description || '').trim().length}/2000 karakter`} hint='Opsional, maksimal 2.000 karakter. Informasi proses, estimasi, syarat atau batasan.'><TextArea rows={6} value={form.description || ''} onChange={(e) => set('description', e.target.value)} onBlur={() => validateBlur('description')} placeholder="Informasi untuk pelanggan…" /></Field>
+            <Field label={login ? 'Deskripsi Singkat' : 'Deskripsi Singkat (opsional)'} required={login} error={fieldErrors.shortDescription} count={`${String(form.shortDescription || '').trim().length}/160 karakter`} hint={topUpId ? 'Tampil di halaman produk, tepat di atas pilihan nominal. Opsional, 0–160 karakter. Bukan teks kartu katalog.' : login ? 'Minimal 10, maksimal 160 karakter.' : 'Opsional, maksimal 160 karakter.'}><TextArea rows={3}  required={login} value={form.shortDescription || ''} onChange={(e) => set('shortDescription', e.target.value)} onBlur={() => validateBlur('shortDescription')} placeholder={topUpId ? "Contoh: Top up Diamonds menggunakan User ID dan Zone ID." : "Tulis keunggulan utama produk…"} /></Field>
+            <Field label={login ? 'Detail Produk (opsional)' : 'Detail Produk'} error={fieldErrors.description} count={`${String(form.description || '').trim().length}/2000 karakter`} hint={topUpId ? 'Tampil di bawah pilihan nominal, sebelum ulasan. Opsional, 0–2.000 karakter. Jelaskan proses, syarat, atau ketentuan bila diperlukan.' : 'Opsional, maksimal 2.000 karakter. Informasi proses, estimasi, syarat atau batasan.'}><TextArea rows={6} value={form.description || ''} onChange={(e) => set('description', e.target.value)} onBlur={() => validateBlur('description')} placeholder={topUpId ? "Contoh: Pastikan User ID dan Zone ID benar sebelum pembayaran." : "Informasi untuk pelanggan…"} /></Field>
           </section>}
 
 
         </div>
         <div className="catalog-form-stack">
           {activeTab === 'images' && <section className="catalog-form-card"><CatalogImageField title="Gambar Utama Produk" value={form.thumbnailUrl} onChange={(value) => set('thumbnailUrl', value)} onValidityChange={setImageReady} onUploaded={(asset) => setAssets((old) => [...old, asset])} /></section>}
-          {activeTab === 'information' && <section className="catalog-form-card"><h2>Pratinjau Produk</h2>{login ? <div className="catalog-login-preview"><p className="catalog-muted">Kartu katalog customer</p><div className="search-page--browse"><div className="search-catalog--with-favorites"><CatalogCard preview product={{ ...form, name: form.name || 'Nama Produk', gameName: game?.name, gamePublisher: game?.publisher, isAvailable: true }} categoryLabel={PRODUCT_LABELS[form.kind]} /></div></div><p className="catalog-muted">Halaman detail • sebelum pilihan paket</p><div className="catalog-login-detail-preview"><strong>{game?.name || form.name || 'Nama game'}</strong><small>{game?.publisher || 'Publisher'}</small>{form.shortDescription && <p>{form.shortDescription}</p>}{form.description && <div><b>Detail Produk</b><p>{form.description}</p></div>}</div><p className="catalog-muted">Preview mengikuti perubahan yang belum disimpan.</p></div> : <><div className="catalog-customer-preview">
+          {activeTab === 'information' && <section className="catalog-form-card"><h2>Pratinjau Produk</h2>{topUpId ? <TopUpIdPreview product={{ ...detail, ...form, slug: form.slug || slugify(form.name), name: form.name || 'Nama Produk', game, gameName: game?.name, gamePublisher: game?.publisher, category: categories.find(entry => entry.id === form.categoryId), variants: (detail?.variants || []).filter(variant => variant.isActive !== false), isAvailable: detail ? detail.isAvailable !== false && form.isActive : form.isActive }} /> : login ? <div className="catalog-login-preview"><p className="catalog-muted">Kartu katalog customer</p><div className="search-page--browse"><div className="search-catalog--with-favorites"><CatalogCard preview product={{ ...form, name: form.name || 'Nama Produk', gameName: game?.name, gamePublisher: game?.publisher, isAvailable: true }} categoryLabel={PRODUCT_LABELS[form.kind]} /></div></div><p className="catalog-muted">Halaman detail • sebelum pilihan paket</p><div className="catalog-login-detail-preview"><strong>{game?.name || form.name || 'Nama game'}</strong><small>{game?.publisher || 'Publisher'}</small>{form.shortDescription && <p>{form.shortDescription}</p>}{form.description && <div><b>Detail Produk</b><p>{form.description}</p></div>}</div><p className="catalog-muted">Preview mengikuti perubahan yang belum disimpan.</p></div> : <><div className="catalog-customer-preview">
             <div className="catalog-customer-preview-image">{form.thumbnailUrl ? <img src={form.thumbnailUrl} alt="" /> : <Package size={27} />}</div>
             <div><strong>{form.name || 'Nama Produk'}</strong><small>{PRODUCT_LABELS[form.kind] || 'Jenis produk'} · {categories.find((entry) => entry.id === form.categoryId)?.name || 'Kategori'}</small>
               <span>{form.isActive ? 'Tampil di toko' : 'Disembunyikan dari toko'}{form.isFeatured && ' · Unggulan'}</span></div>
