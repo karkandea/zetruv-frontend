@@ -218,6 +218,27 @@ try {
     await page.getByRole('link', { name: 'Lihat detail ' + fakeOrder.orderNumber }).click()
     await page.getByRole('heading', { name: 'Detail Pesanan' }).waitFor()
     await page.getByText('Dibayar', { exact: true }).waitFor()
+    // Native PDF viewer is browser-specific; verify preview opens synchronously and navigates to a PDF blob, not an attachment download.
+    await page.evaluate(() => {
+      window.invoicePreviewProbe = { opened: false, url: null }
+      window.savedInvoiceOpen = window.open
+      window.open = (target, name) => {
+        window.invoicePreviewProbe.opened = target === 'about:blank' && name === '_blank'
+        return { opener: window, closed: false, location: { replace: url => { window.invoicePreviewProbe.url = url } }, close() {} }
+      }
+    })
+    await page.getByRole('button',{name:'Lihat Invoice',exact:true}).click()
+    await page.waitForFunction(()=>window.invoicePreviewProbe.url?.startsWith('blob:'))
+    const preview = await page.evaluate(async()=>{
+      const {opened,url}=window.invoicePreviewProbe
+      const response=await fetch(url)
+      window.open=window.savedInvoiceOpen
+      return {opened,type:response.headers.get('content-type'),body:await response.text()}
+    })
+    assert.equal(preview.opened,true)
+    assert.equal(preview.type,'application/pdf')
+    assert.ok(preview.body.startsWith('%PDF-'))
+    assert.equal(await page.getByRole('button',{name:'Lihat Invoice',exact:true}).isEnabled(),true)
     const [download] = await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Unduh Invoice PDF'}).click()])
     assert.equal(download.suggestedFilename(),'INV-ZTR-QA.pdf')
     assert.equal(await download.failure(),null)
@@ -230,7 +251,7 @@ try {
     await page.getByRole('button', { name: 'Perbarui Status' }).click()
     await page.getByRole('heading', { name: 'Pesanan Tidak Ditemukan' }).waitFor()
     assert.equal(await page.getByText('SYNTHETIC-VOUCHER-QA').count(), 0)
-    console.log('PASS:', device, 'guest lookup, authenticated active/completed and detail, voucher reveal, retry, unavailable order, merchandise regression')
+    console.log('PASS:', device, 'guest lookup, authenticated active/completed and detail, invoice preview and download, voucher reveal, retry, unavailable order, merchandise regression')
     await ctx.close()
   }
 } finally {

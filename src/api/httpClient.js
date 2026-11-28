@@ -31,7 +31,7 @@ export async function apiRequest(path, options = {}) {
   return response.json()
 }
 
-export async function downloadInvoicePdf(path, token, invoiceNumber) {
+export async function fetchInvoicePdf(path, token) {
   if (!baseUrl || !token || !/^\/(?:me|cms)\/orders\/[0-9a-f-]{36}\/invoice$/i.test(path)) throw new Error('Invoice unavailable')
   const response = await fetch(baseUrl + path, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/pdf' } })
   if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('application/pdf')) {
@@ -39,6 +39,11 @@ export async function downloadInvoicePdf(path, token, invoiceNumber) {
   }
   const blob = await response.blob()
   if (!blob.size || blob.size > 2000000) throw new Error('Invalid invoice')
+  return blob
+}
+
+export async function downloadInvoicePdf(path, token, invoiceNumber) {
+  const blob = await fetchInvoicePdf(path, token)
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -47,4 +52,28 @@ export async function downloadInvoicePdf(path, token, invoiceNumber) {
   a.click()
   a.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export async function previewInvoicePdf(path, token) {
+  // Open synchronously inside the click gesture; waiting for fetch would trigger popup blockers.
+  const tab = window.open('about:blank', '_blank')
+  if (!tab) throw new Error('Invoice preview was blocked')
+  let url
+  try {
+    tab.opener = null
+    const blob = await fetchInvoicePdf(path, token)
+    if (tab.closed) return
+    url = URL.createObjectURL(blob)
+    tab.location.replace(url)
+    const timer = window.setInterval(() => {
+      if (tab.closed) {
+        window.clearInterval(timer)
+        URL.revokeObjectURL(url)
+      }
+    }, 1000)
+  } catch (error) {
+    if (url) URL.revokeObjectURL(url)
+    if (!tab.closed) tab.close()
+    throw error
+  }
 }
