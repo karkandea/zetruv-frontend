@@ -387,3 +387,9 @@
   font-size: 17px;
   line-height: 1;
 }
+
+/* Optional editorial copy: identical markup in customer PDP and admin preview. */
+.topup-short-description{margin:12px 0 0;color:#646873;font-size:14px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+.topup-product-details{margin-top:28px;padding-top:20px;border-top:1px solid #e0e3eb;overflow-wrap:anywhere}
+.topup-product-details h2{margin:0 0 8px;color:#1e1e1e;font-size:18px;line-height:1.5;font-weight:600}
+.topup-product-details p{margin:0;color:#4a4a4a;font-size:14px;line-height:1.7;white-space:pre-wrap}

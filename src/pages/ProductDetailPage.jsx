@@ -2,13 +2,11 @@ import { Bone, ProductSkeleton } from '../components/Skeleton'
 import { formatCopy } from '../services/storefrontCopy'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, CheckCircle2, Flame, Gem, Info, ShoppingCart, UserRound } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Info, ShoppingCart, UserRound } from 'lucide-react'
 import Navbar from '../components/Navbar'
-import ProductBenefits from '../components/ProductBenefits'
-import ProductReviews, { ProductRating } from '../components/ProductReviews'
+import ProductReviews from '../components/ProductReviews'
+import { TopUpCurrencyIcon, TopUpProductHero, TopUpSelectionPanel, topUpGameArt } from '../components/TopUpProductPresentation'
 import ProductOrderDock from '../components/ProductOrderDock'
-import { productDetailAssets as media } from '../data/productDetailAssets'
-import { getTopUpCurrencyArt } from '../data/topUpCurrencyAssets'
 import { addCartItem, awaitCartPersistence } from '../services/cartService'
 import { getCartSyncStatus, readCustomerSession, CUSTOMER_EVENT } from '../services/customerCartSync'
 import { getDigitalPricing } from '../services/digitalCartPricing'
@@ -19,18 +17,6 @@ import '../styles/product-detail-improvements.css'
 import '../styles/product-detail-sidebar.css'
 
 const rupiah = (value = 0) => `Rp${new Intl.NumberFormat('id-ID').format(value)}`
-
-function TopUpCurrencyIcon({ slug, variant, index }) {
-  const [iconFailed, setIconFailed] = useState(false)
-  useEffect(() => { setIconFailed(false) }, [variant?.iconUrl])
-  const currency = getTopUpCurrencyArt(slug, variant, index)
-  const image = !iconFailed && variant?.iconUrl ? variant.iconUrl : currency?.image
-  if (!image) {
-    // Never show a game cover as a denomination's currency logo.
-    return <span className="sku-art__placeholder" aria-hidden="true"><Gem size={21} strokeWidth={1.8} /></span>
-  }
-  return <img src={image} alt="" loading="lazy" decoding="async" onError={() => setIconFailed(true)} />
-}
 
 export default function ProductDetailPage({ slug = 'mobile-legends', initialVariantId = '' }) {
   const copy = useStorefrontCopy()
@@ -120,8 +106,7 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
   const maxQuantity = selected?.stockQuantity === null || selected?.stockQuantity === undefined
     ? 99 : Math.max(1, Math.min(99, Number(selected.stockQuantity)))
   const canPurchase = !saving && Boolean(catalogStatus === 'ready' && selected?.isAvailable !== false && (selected?.stockQuantity == null || Number(selected.stockQuantity) > 0) && verified && Number.isFinite(unitPrice) && unitPrice > 0)
-  const gameArt = product?.thumbnailUrl || product?.game?.imageUrl || media.gameCover
-  const productName = product?.name || ''
+  const gameArt = topUpGameArt(product)
   const incompleteFields = [
     ...(!validUserId ? [firstLabel] : []),
     ...(showSecond && !validZone ? [secondLabel] : []),
@@ -186,44 +171,13 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
     <div className="product-detail-shell">
       <Navbar variant={isAuthenticated ? 'loginCatalog' : 'default'} homepageMobileMenu onAuthenticated={() => setIsAuthenticated(Boolean(readCustomerSession()))} />
       <main className="product-detail-page">
-        <section className="product-hero pdp-figma-hero">
-          <img className="pdp-hero-image" src={slug === 'mobile-legends' ? media.heroBackground : gameArt} alt="" />
-          <div className="product-hero__shade" />
-          <div className="product-detail-container product-hero__content">
-            <div className="product-game-cover"><img src={gameArt} alt={productName} /></div>
-            <div className="product-hero__copy">
-              <h1>{productName}</h1>
-              <div className="product-rating-line">
-                <strong>{product.game?.publisher || 'Game'}</strong>
-                <ProductRating product={product} />
-              </div>
-            </div>
-            <ProductBenefits />
-          </div>
-        </section>
+        <TopUpProductHero product={product} />
 
         <div className="product-detail-container product-detail-layout">
-          <section className="product-selection-panel">
-            <div className="product-selection-heading"><h2>{copy.chooseAnItem}</h2><div className="product-category-tabs"><button className="active" type="button" aria-pressed="true" tabIndex={-1}>{product.category?.name || copy.topUp}</button></div></div>
-            {selectionWarning && <p className="pdp-variant-warning" role="status">{selectionWarning}</p>}
-            <div className="sku-grid" ref={packageGridRef}>
-              {product.variants.map((item, index) => (
-                <button type="button" key={item.id} className={`sku-card${selectedId === item.id ? ' active' : ''}`}
-                  disabled={item.isAvailable === false} aria-pressed={selectedId === item.id}
-                  onClick={() => { setSelectedId(item.id); setNotice(''); setSelectionWarning('') }}>
-                  <span className="sku-art"><TopUpCurrencyIcon slug={slug} variant={item} index={index} /></span>
-                  <span className="sku-card__copy">
-                    <strong>{item.name}</strong>
-                    <small>{rupiah(item.effectivePrice ?? item.price)}{item.isOnSale && Number(item.price) > Number(item.effectivePrice) && <del className="pdp-original-price">{rupiah(item.price)}</del>}</small>
-                    {item.isAvailable === false && <small className="sku-card__availability">{copy.unavailable2}</small>}
-                  </span>
-                  {item.isOnSale && <span className="sku-flash"><Flame size={12} fill="#f0592c" />{copy.flashSale}</span>}
-                </button>
-              ))}
-            </div>
-
+          <TopUpSelectionPanel product={product} selectedId={selectedId} selectionWarning={selectionWarning} packageGridRef={packageGridRef}
+            onSelect={id => { setSelectedId(id); setNotice(''); setSelectionWarning('') }}>
             <ProductReviews product={product} />
-          </section>
+          </TopUpSelectionPanel>
 
           <aside className="product-order-panel pdp-order-sidebar" aria-label={copy.accountInformationAndOrderSummary}>
             <ProductOrderDock
