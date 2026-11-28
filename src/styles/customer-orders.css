@@ -149,3 +149,9 @@
 .customer-order-card__state strong.is-paid{color:#178251}
 .customer-order-card__statuses .customer-order-card__issue{grid-column:1/-1}
 .customer-orders-refresh{min-height:37px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+
+.customer-invoice{display:flex;align-items:center;gap:12px;border:1px solid #e0e5ef;border-radius:12px;padding:14px;margin-top:18px;flex-wrap:wrap}
+.customer-invoice__icon{display:grid;place-items:center;background:#eef0ff;color:#11145e;border-radius:10px;width:44px;height:44px;flex:none}
+.customer-invoice__copy{flex:1;min-width:0}.customer-invoice__copy h3{margin:0 0 4px;font-size:15px}.customer-invoice__copy p{margin:0;font-size:12px;color:#606679;overflow-wrap:anywhere}
+.customer-invoice__action{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+@media(max-width:600px){.customer-invoice__action{width:100%}}

@@ -48,7 +48,7 @@ export function dateTime(value, language) {
   return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(timestamp) + ' WIB'
 }
 
-export function OrderStatusDetails({ order, onReset, itemAction, onRefresh }) {
+export function OrderStatusDetails({ order, onReset, itemAction, onRefresh, invoiceAction }) {
   const language = useNavbarLanguage()
   const copy = useStorefrontCopy()
   const payment = paymentStatusLabel(order, copy)
@@ -109,6 +109,7 @@ export function OrderStatusDetails({ order, onReset, itemAction, onRefresh }) {
       {Number(order.shippingAmount) > 0 && <div><span>{copy.shipping}</span><strong>{money(order.shippingAmount, order.currency)}</strong></div>}
       <div className="sos-lookup-summary__total"><span>{copy.total}</span><strong>{money(order.grandTotal, order.currency)}</strong></div>
     </div>
+    {invoiceAction}
     {order.shipment && <section className="sos-lookup-shipment">
       <h3>{copy.shippingInformation}</h3>
       {shipmentStatus && <p>{shipmentStatus}</p>}

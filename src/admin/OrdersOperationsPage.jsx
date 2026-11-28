@@ -5,6 +5,7 @@ import {
   Search, ShieldAlert, SlidersHorizontal, Truck, X,
 } from 'lucide-react'
 import { cmsRequest, getAdminSession } from './api'
+import { downloadInvoicePdf } from '../api/httpClient'
 import { nextFulfillmentStatuses } from './digitalPurchaseRules'
 import {
   PAYMENT_LABELS, PROCESS_LABELS, SHIPMENT_LABELS, TRANSACTION_LABELS,
@@ -110,7 +111,7 @@ function Confirmation({ detail, busy, onDismiss, onConfirm }) {
   </div>
 }
 
-function DetailPage({ id, detail, loading, busy, error, notice, onBack, onReconcile, onCancel, onFulfillment, onVoucherRetry, onShipment, onCopied }) {
+function DetailPage({ id, detail, loading, busy, error, notice, onBack, onReconcile, onCancel, onFulfillment, onVoucherRetry, onShipment, onCopied, onInvoiceRetry, onInvoiceRefresh }) {
   const [confirming, setConfirming] = useState(false)
   if (loading || !detail) return <main className="admin-page ops-page"><button type="button" className="ops-back" onClick={onBack}><ArrowLeft size={17} /> Kembali ke Pesanan</button>{error ? <div className="admin-error" role="alert">{error}</div> : <div className="ops-loading">Memuat detail pesanan…</div>}</main>
   const allowed = getAdminSession()?.role === 'Admin'
@@ -163,6 +164,12 @@ function DetailPage({ id, detail, loading, busy, error, notice, onBack, onReconc
         {paymentState(detail) === 'Expired' && <p className="ops-hint">Sesi pembayaran terakhir sudah kedaluwarsa. Pesanan tetap tercatat dan dapat dicoba bayar ulang oleh pelanggan jika memenuhi syarat.</p>}
         {paymentState(detail) === 'Pending' && pendingPayment?.expiresAt && <p className="ops-hint">Batas pembayaran: {date(pendingPayment.expiresAt)}</p>}
         {pendingPayment && <button className="ops-secondary ops-refresh-payment" type="button" disabled={busy} onClick={() => onReconcile(pendingPayment)}><RefreshCw size={14} /> {busy ? 'Memeriksa…' : 'Periksa Status Pembayaran'}</button>}
+        {allowed && (detail.invoice || detail.paymentStatus === 'Paid') && <section className="ops-invoice">
+          <strong>Invoice</strong>
+          <p className="ops-hint">{detail.invoice ? detail.invoice.number + ' · ' + (detail.invoice.status === 'Ready' ? 'Tersedia' : detail.invoice.status === 'Failed' ? 'Gagal dibuat' : 'Sedang disiapkan') : 'Belum tersedia'}</p>
+          {detail.invoice?.available ? <button className="ops-secondary" type="button" disabled={busy} onClick={()=>downloadInvoicePdf('/cms/orders/' + id + '/invoice', getAdminSession()?.accessToken, detail.invoice.number).catch(()=>onCopied('Invoice gagal diunduh.'))}>Unduh PDF</button> : <button type="button" className="ops-secondary" disabled={busy} onClick={onInvoiceRefresh}>Perbarui invoice</button>}
+          {detail.invoice?.status === 'Failed' && <button type="button" className="ops-secondary" disabled={busy} onClick={onInvoiceRetry}>Coba buat ulang</button>}
+        </section>}
         {allowed && (detail.customerEmail || detail.customerPhone) && <details className="ops-customer-contact"><summary>Kontak Pelanggan <ChevronDown size={14} /></summary><div><p>{detail.customerName || 'Pelanggan'}</p>{detail.customerEmail && <p>Email: {detail.customerEmail}</p>}{detail.customerPhone && <p>Telepon: {detail.customerPhone}</p>}</div></details>}
       </Card>
     </div>
@@ -254,6 +261,8 @@ export default function OrdersOperationsPage() {
 
   if (orderId) return <DetailPage key={orderId} id={orderId} detail={detail} loading={detailLoading} busy={busy} error={error} notice={notice} onCopied={setNotice}
     onBack={() => { window.location.hash = '/orders' }}
+    onInvoiceRefresh={() => perform(async () => {})}
+    onInvoiceRetry={() => perform(() => cmsRequest(`/orders/${detail.id}/invoice/retry`, { method: 'POST' }))}
     onReconcile={(transaction) => perform(() => cmsRequest(`/payments/transactions/${transaction.id}/reconcile`, { method: 'POST' }))}
     onCancel={() => perform(() => cmsRequest(`/orders/${detail.id}/status`, { method: 'PUT', body: JSON.stringify({ status: 'Cancelled' }) }))}
     onFulfillment={(item, data) => perform(() => cmsRequest(`/orders/${detail.id}/items/${item.id}/fulfillment`, { method: 'PUT', body: JSON.stringify({ status: data.status, reference: data.reference?.trim() || null, message: data.status === 'Completed' ? null : data.message?.trim() || null }) }))}
