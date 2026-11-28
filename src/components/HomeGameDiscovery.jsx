@@ -1,25 +1,40 @@
 import { Gamepad2, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+import { assets } from '../data/assets'
+import { identifyHomepageGame } from '../services/homeArtwork'
 import CategoryIcon from './CategoryIcon'
 import { Bone, SkeletonItems } from './Skeleton'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { gameServiceHref, gameServiceLabels } from '../services/gameDiscovery'
 import '../styles/game-discovery.css'
 
+const knownArtwork = {
+  mlbb: assets.popularMl, genshin: assets.genshin, pubg: assets.popularPubg,
+  valorant: assets.popularValorant, freeFire: assets.popularFreeFire, codm: assets.codm,
+}
+
 function GameTile({ card }) {
-  const [failed,setFailed]=useState(false)
-  return <a className="discovery-game-tile" href={gameServiceHref(card.game.slug,card.service)}>
-    <span className="discovery-game-tile__art">{card.game.imageUrl && !failed ? <img src={card.game.imageUrl} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/> : <Gamepad2 size={28} aria-hidden="true"/>}</span>
-    <span>{card.game.name}</span>
+  const knownGame = identifyHomepageGame(card.game.name)
+  const fallback = knownArtwork[knownGame]
+  const source = card.game.imageUrl || fallback
+  const [failedSource, setFailedSource] = useState(null)
+  const image = failedSource === source ? (fallback === source ? null : fallback) : source
+  const [failedFallback, setFailedFallback] = useState(null)
+  const name = knownGame === 'mlbb' ? 'Mobile Legends' : card.game.name
+  return <a className="discovery-game-tile" href={gameServiceHref(card.game.slug,card.service)} aria-label={card.game.name}>
+    <span className="discovery-game-tile__art">{image && failedFallback !== image ? <img src={image} alt="" loading="lazy" decoding="async" onError={()=>image===source ? setFailedSource(source) : setFailedFallback(image)}/> : <Gamepad2 size={28} aria-hidden="true"/>}</span>
+    <span className="discovery-game-tile__name" title={card.game.name}>{name}</span>
   </a>
 }
 function Section({kind,items,loading}){
   const copy=useStorefrontCopy()
-  if (!loading && !items?.length) return null
+  const cards = (items || []).filter(c => c.game?.slug && c.service?.kind === kind)
+  if (!loading && !cards.length) return null
+  const count = loading ? 4 : cards.length
   return <section className={'discovery-section discovery-section--'+kind} aria-label={copy[gameServiceLabels[kind]]}>
     <header><h2><CategoryIcon kind={kind}/>{copy[gameServiceLabels[kind]]}</h2><a href={'/search?kind='+kind}>{copy.viewAll}<ChevronRight size={16}/></a></header>
-    <div className="discovery-game-grid">
-      {loading ? <SkeletonItems className="discovery-game-tile" count={kind==='TopUpGame'?10:6}><Bone variant="media"/><Bone width="80%"/></SkeletonItems> : items.filter(c=>c.game?.slug && c.service?.kind===kind).map(card=><GameTile key={card.game.id} card={card}/>)}
+    <div className="discovery-game-grid" data-dense={count > 4 ? 'true' : 'false'}>
+      {loading ? <SkeletonItems className="discovery-game-tile" count={4}><Bone className="discovery-game-tile__art" variant="thumb"/><Bone width="80%"/></SkeletonItems> : cards.map(card=><GameTile key={card.game.id} card={card}/>)}
     </div>
   </section>
 }
