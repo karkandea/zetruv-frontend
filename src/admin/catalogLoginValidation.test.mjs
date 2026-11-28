@@ -34,3 +34,18 @@ test('package group preserves variant indexes and ungrouped fallback', () => {
   assert.deepEqual(result.map(g => [g.label, g.items.map(x=>x.index)]), [['Coins',[0,2]],['__ungrouped__',[1]]])
   assert.equal(groupLoginVariants([{}])[0].label, '')
 })
+
+test('all seven catalog kinds enforce text limits without making optional descriptions mandatory', () => {
+  for (const kind of ['TopUpGame','TopUpLogin','GameVoucher','Joki','Merchandise','GameAccount','GameItem']) {
+    const cat = [{id:'c',kind}], form = {...product,kind}
+    assert.deepEqual(productLoginErrors(form,cat,games), {})
+    assert.ok(productLoginErrors({...form,name:'x'},cat,games).name,kind)
+    assert.ok(productLoginErrors({...form,name:'x'.repeat(81)},cat,games).name,kind)
+    assert.ok(productLoginErrors({...form,shortDescription:'x'.repeat(161)},cat,games).shortDescription,kind)
+    assert.ok(productLoginErrors({...form,description:'x'.repeat(2001)},cat,games).description,kind)
+    assert.equal(Boolean(productLoginErrors({...form,shortDescription:''},cat,games).shortDescription),kind==='TopUpLogin',kind)
+    assert.ok(variantLoginErrors({...variant,name:'x'.repeat(61)},[],null,kind).name,kind)
+    assert.ok(variantLoginErrors({...variant,sku:'x'.repeat(101)},[],null,kind).sku,kind)
+    assert.ok(variantLoginErrors({...variant,groupName:'x'.repeat(81)},[],null,kind).groupName,kind)
+  }
+})
