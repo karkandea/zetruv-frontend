@@ -1,15 +1,14 @@
+import { normalizeAdminError } from './adminValidation'
 import { apiRequest } from '../api/httpClient'
 
 const SESSION_KEY = 'zetruv.admin.session'
 
-function parseError(error) {
-  const raw = error instanceof Error ? error.message : String(error)
-  try {
-    const parsed = JSON.parse(raw)
-    return parsed.message || parsed.detail || parsed.title || raw
-  } catch {
-    return raw
-  }
+function asAdminError(error) {
+  const result = new Error(normalizeAdminError(error))
+  result.status = error?.status
+  result.code = error?.code
+  result.details = error?.details
+  return result
 }
 
 export function getAdminSession() {
@@ -38,7 +37,7 @@ export async function loginAdmin(email, password) {
     localStorage.setItem(SESSION_KEY, JSON.stringify(session))
     return session
   } catch (error) {
-    throw new Error(parseError(error))
+    throw asAdminError(error)
   }
 }
 
@@ -48,7 +47,7 @@ export function logoutAdmin() {
 
 export async function cmsRequest(path, options = {}) {
   const session = getAdminSession()
-  if (!session) throw new Error('Your admin session has expired. Please sign in again.')
+  if (!session) throw new Error('Sesi login berakhir. Masuk kembali untuk melanjutkan.')
 
   try {
     return await apiRequest(`/cms${path}`, {
@@ -59,10 +58,9 @@ export async function cmsRequest(path, options = {}) {
       },
     })
   } catch (error) {
-    const message = parseError(error)
-    if (/401|unauthorized|expired/i.test(message)) {
+    if (error?.status === 401) {
       logoutAdmin()
     }
-    throw new Error(message)
+    throw asAdminError(error)
   }
 }

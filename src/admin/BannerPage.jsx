@@ -1,3 +1,4 @@
+import { AdminForm, AdminField } from './AdminForm'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle, ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, ChevronDown,
@@ -108,7 +109,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
   return <div className="admin-page cms-banner-editor">
     <div className="cms-editor-top"><button className="cms-back" type="button" onClick={close}><ArrowLeft size={17} /> Kembali ke Banner</button><span>{item ? 'Ubah Banner' : 'Tambah Banner'}</span></div>
     <header className="cms-page-heading"><div><h1>{item ? 'Ubah Banner' : 'Tambah Banner'}</h1><p>Lengkapi informasi untuk menampilkan banner di toko.</p></div></header>
-    <form onSubmit={submit} noValidate>
+    <AdminForm onSubmit={submit} noValidate>
       <div className="cms-editor-columns">
         <div className="cms-editor-stack">
           <section className="cms-panel-block"><h2><span>1</span> Gambar Banner</h2>
@@ -119,13 +120,13 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
             <p className="cms-helper">Gunakan artwork tanpa teks promosi; judul, deskripsi dan tombol ditampilkan oleh toko. Jika mobile kosong, gambar desktop digunakan.</p>
           </section>
           <section className="cms-panel-block"><h2><span>2</span> Teks Banner</h2>
-            <label className="cms-input-field" htmlFor={`${formId}-title`}>Judul Banner<input id={`${formId}-title`} maxLength={160} value={form.title} onChange={(event) => update('title', event.target.value)} placeholder="Contoh: Promo Top Up Mobile Legends" required /></label>
-            <label className="cms-input-field" htmlFor={`${formId}-subtitle`}>Deskripsi<textarea id={`${formId}-subtitle`} rows={3} maxLength={500} value={form.subtitle} onChange={(event) => update('subtitle', event.target.value)} placeholder="Tulis deskripsi singkat banner…" required /></label>
+            <AdminField className="cms-input-field" label="Judul Banner" rule={{required:true,maxLength:160}}><input id={`${formId}-title`} maxLength={160} value={form.title} onChange={(event) => update('title', event.target.value)} placeholder="Contoh: Promo Top Up Mobile Legends" required /></AdminField>
+            <AdminField className="cms-input-field" label="Deskripsi" rule={{required:true,maxLength:500}}><textarea id={`${formId}-subtitle`} rows={3} maxLength={500} value={form.subtitle} onChange={(event) => update('subtitle', event.target.value)} placeholder="Tulis deskripsi singkat banner…" required /></AdminField>
           </section>
           <section className="cms-panel-block"><h2><span>3</span> Tombol Banner <small>Opsional</small></h2>
-            <label className="cms-input-field" htmlFor={`${formId}-cta`}>Tulisan pada Tombol<input id={`${formId}-cta`} maxLength={80} value={form.primaryCtaLabel} onChange={(event) => update('primaryCtaLabel', event.target.value)} placeholder="Contoh: Beli Sekarang" /></label>
+            <AdminField className="cms-input-field" label="Tulisan pada Tombol" rule={{maxLength:80}}><input id={`${formId}-cta`} maxLength={80} value={form.primaryCtaLabel} onChange={(event) => update('primaryCtaLabel', event.target.value)} placeholder="Contoh: Beli Sekarang" /></AdminField>
             <label className="cms-input-field" htmlFor={`${formId}-destination`}>Arahkan Pengunjung ke<DestinationSelect id={`${formId}-destination`} value={form.primaryCtaUrl} onChange={(value) => update('primaryCtaUrl', value)} /></label>
-            {secondCta ? <div className="cms-second-cta"><label className="cms-input-field">Tulisan Tombol Kedua<input maxLength={80} value={form.secondaryCtaLabel} onChange={(event) => update('secondaryCtaLabel', event.target.value)} placeholder="Contoh: Lihat Selengkapnya" /></label>
+            {secondCta ? <div className="cms-second-cta"><AdminField className="cms-input-field" label="Tulisan Tombol Kedua" rule={{maxLength:80}}><input maxLength={80} value={form.secondaryCtaLabel} onChange={(event) => update('secondaryCtaLabel', event.target.value)} placeholder="Contoh: Lihat Selengkapnya" /></AdminField>
               <label className="cms-input-field">Halaman Tujuan Kedua<DestinationSelect value={form.secondaryCtaUrl} onChange={(value) => update('secondaryCtaUrl', value)} /></label>
               <button className="cms-text-action" type="button" onClick={() => { setSecondCta(false); setForm((previous) => ({ ...previous, secondaryCtaLabel: '', secondaryCtaUrl: '' })) }}>Hapus tombol kedua</button></div>
               : <button className="cms-text-action" type="button" onClick={() => setSecondCta(true)}><Plus size={15} /> Tambah Tombol Kedua</button>}
@@ -148,7 +149,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
         </div>
       </div>
       <div className="cms-editor-footer">{error && <p className="cms-form-error" role="alert"><AlertCircle size={17} /> {error}</p>}<div className="cms-editor-buttons"><button type="button" className="admin-button admin-button--ghost" onClick={close}>Batal</button><button disabled={busy || !desktopReady || !mobileReady} className="admin-button admin-button--primary">{busy ? 'Menyimpan…' : item ? 'Simpan Perubahan' : 'Simpan Banner'}</button></div></div>
-    </form>
+    </AdminForm>
   </div>
 }
 
