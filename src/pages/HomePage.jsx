@@ -2,6 +2,7 @@ import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useState } from 'react'
 import Navbar from '../components/Navbar'
 import Hero from '../components/Hero'
+import HomeGameDiscovery from '../components/HomeGameDiscovery'
 import ServiceCategories from '../components/ServiceCategories'
 import FlashSale from '../components/FlashSale'
 import PopularAndRecent from '../components/PopularAndRecent'
@@ -18,6 +19,9 @@ import { CUSTOMER_EVENT, readCustomerSession } from '../services/customerCartSyn
 
 const emptyHomepage = {
   heroes: [],
+  topUpGames: [],
+  itemGames: [],
+  topUpLoginGames: [],
   serviceCategories: [],
   popularGames: [],
   recentPurchases: [],
@@ -85,6 +89,7 @@ export default function HomePage() {
           <Hero items={data.heroes} loading={loading} />
           <ServiceCategories items={data.serviceCategories} loading={loading} />
           <FlashSale items={data.flashSale} countdown={data.flashSaleEndsAt} loading={loading} />
+          <HomeGameDiscovery topUpGames={data.topUpGames} itemGames={data.itemGames} topUpLoginGames={data.topUpLoginGames} loading={loading} />
           <PopularAndRecent popular={data.popularGames} recent={recent} loading={loading} />
           <JockeyGames items={data.jockeyGames} loading={loading} />
           <GameAccounts items={data.gameAccounts} loading={loading} />

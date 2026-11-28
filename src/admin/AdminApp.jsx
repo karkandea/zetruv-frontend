@@ -454,6 +454,11 @@ function GameForm({ item, onDone, onCancel, onDirtyChange }) {
     <CatalogImageField compact title="Logo Game" value={form.imageUrl} onChange={(value) => set('imageUrl', value)} onValidityChange={setImageReady} onUploaded={(asset) => setAssets((previous) => [...previous, asset])} />
     <Toggle checked={form.isActive} onChange={(value) => set('isActive', value)} label="Tampilkan di Toko" />
     <Toggle checked={form.isPopular} onChange={(value) => set('isPopular', value)} label="Tampilkan sebagai Game Populer" />
+    <section className="catalog-game-services">
+      <strong>Kategori tersedia di storefront</strong>
+      <p>Otomatis mengikuti produk, kategori, game, dan varian aktif. Kelola produk dari tab Produk, bukan checklist di sini.</p>
+      {item?.availableCategories?.length ? <div className="catalog-badges">{item.availableCategories.map(s=><span key={s.kind} className="catalog-state is-active">{PRODUCT_LABELS[s.kind] || s.kind} · {s.productCount}</span>)}</div> : <small>Belum ada kategori produk yang dipublikasikan.</small>}
+    </section>
     <div className="catalog-editor-footer"><Button tone="ghost" onClick={cancel}>Batal</Button><button className="admin-button admin-button--primary" disabled={busy}>{busy ? 'Menyimpan…' : item ? 'Simpan Perubahan' : 'Tambah Game'}</button></div>
   </form>
 }

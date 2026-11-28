@@ -1,3 +1,4 @@
+import GameServiceTabs from '../components/GameServiceTabs'
 import { Bone, LoadingRegion, ProductSkeleton, SkeletonItems, SkeletonLines } from '../components/Skeleton'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useMemo, useState } from 'react'
@@ -263,6 +264,7 @@ export function GameAccountDetailPage({ gameSlug, accountSlug }) {
               <small>{available ? copy.available1UniqueAccount : copy.unavailable2}</small></div>
             <p className="ga-live-note">{copy.detailsAndPricingComeFromTheCatalog}</p>
             <button type="button" className="ga-primary-cta" disabled={!available} onClick={addAccountToCart}>{available ? copy.buyNow : copy.accountUnavailable}</button>
+            <GameServiceTabs product={product}/>
             <a className="ga-live-back" href={product.game?.slug
               ? `/game-accounts/${encodeURIComponent(product.game.slug)}` : '/game-accounts'}>{copy.backToAccountListings}</a>
           </aside>

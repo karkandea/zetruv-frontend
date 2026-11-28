@@ -3,6 +3,9 @@ export function adaptHomepageResponse(result = {}) {
 
   return {
     heroes: result.heroes ?? [],
+    topUpGames: result.topUpGames ?? [],
+    itemGames: result.itemGames ?? [],
+    topUpLoginGames: result.topUpLoginGames ?? [],
     sections: result.sections ?? [],
     serviceCategories: (result.serviceCategories ?? []).map((item) => ({
       id: item.id, label: item.name, kind: item.kind,

@@ -108,3 +108,5 @@
 @media(max-width:1060px){.catalog-product-grid{grid-template-columns:1fr}.catalog-record{flex-wrap:wrap}.catalog-record-actions{margin-left:90px}}
 @media(max-width:720px){.catalog-toolbar{align-items:stretch}.catalog-search{flex-basis:100%}.catalog-filter-row{width:100%}.catalog-filter-row select{flex:1;min-width:125px}.catalog-record{align-items:flex-start;padding:15px}.catalog-record-thumb{width:55px;height:55px}.catalog-record-actions{margin-left:70px;width:calc(100% - 70px);justify-content:flex-end}.catalog-form-card{padding:17px}.catalog-editor-heading h1,.catalog-account-heading h1{font-size:23px}.catalog-account-row{gap:7px;flex-wrap:wrap}.catalog-account-row-info{min-width:110px}.catalog-account-row .catalog-state{margin-left:38px}.catalog-account-heading{align-items:flex-start;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.catalog-sticky-footer{backdrop-filter:none}}
+.catalog-game-services{border:1px solid #e0e5ee;border-radius:10px;padding:12px;display:grid;gap:8px}
+.catalog-game-services p,.catalog-game-services small{font-size:12px;color:#626b7d;margin:0}

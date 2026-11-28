@@ -1,3 +1,4 @@
+import GameServiceTabs from '../components/GameServiceTabs'
 import { ProductSkeleton } from '../components/Skeleton'
 import { groupLoginVariants } from '../services/groupLoginVariants'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
@@ -288,6 +289,7 @@ export default function ProductDetailLoginPage({ slug = 'genshin-impact', initia
                 <section className="login-package-panel" aria-labelledby="login-packages-heading">
                   <LoginPurchaseProgress current={0}/>
                   <h2 id="login-packages-heading">{copy.chooseAPackage}</h2>
+                  <GameServiceTabs product={product}/>
                   <p className="login-package-description">{product.shortDescription?.trim() || copy.chooseAPackageForYourGameAccount}</p>
                   {selectionWarning && <p className="login-variant-warning" role="status"><CircleAlert size={16} aria-hidden="true" />{selectionWarning}</p>}
                   <div className="login-package-grid">

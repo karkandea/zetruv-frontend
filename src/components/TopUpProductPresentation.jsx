@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Flame, Gem } from 'lucide-react'
 import ProductBenefits from './ProductBenefits'
+import GameServiceTabs from './GameServiceTabs'
 import { ProductRating } from './ProductReviews'
 import { productDetailAssets as media } from '../data/productDetailAssets'
 import { getTopUpCurrencyArt } from '../data/topUpCurrencyAssets'
@@ -49,7 +50,7 @@ export function TopUpSelectionPanel({ product, selectedId, selectionWarning, pac
   const copy = useStorefrontCopy()
   return (
           <section className="product-selection-panel">
-            <div className="product-selection-heading"><h2>{copy.chooseAnItem}</h2><div className="product-category-tabs"><button className="active" type="button" aria-pressed="true" tabIndex={-1}>{product.category?.name || copy.topUp}</button></div></div>
+            <div className="product-selection-heading"><h2>{copy.chooseAnItem}</h2></div><GameServiceTabs product={product} preview={preview}/>
             {product.shortDescription?.trim() && <p className="topup-short-description">{product.shortDescription.trim()}</p>}
             {selectionWarning && <p className="pdp-variant-warning" role="status">{selectionWarning}</p>}
             <div className="sku-grid" ref={packageGridRef}>

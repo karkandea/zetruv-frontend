@@ -1,0 +1,43 @@
+/* Discovery uses the existing Zetruv navy and shared category artwork. */
+.home-game-discovery{width:min(1160px,calc(100% - 40px));margin:36px auto;display:grid;gap:22px;min-width:0}
+.discovery-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;min-width:0}
+.discovery-pair:empty{display:none}
+.discovery-pair>.discovery-section:only-child{grid-column:1/-1}
+.discovery-section{min-width:0}
+.discovery-section header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.discovery-section header h2{display:flex;align-items:center;gap:9px;margin:0;font-size:22px;line-height:1.25;color:#151627}
+.discovery-section header svg{width:26px;height:26px;flex:none}
+.discovery-section header a{display:flex;align-items:center;gap:4px;color:#08085b;font-size:13px;font-weight:600;white-space:nowrap}
+.discovery-section header a svg{width:16px;height:16px}
+.discovery-game-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:14px;padding:16px;background:#f2f4fb;border:1px solid #e1e5f2;border-radius:16px}
+.discovery-pair .discovery-game-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.discovery-game-tile{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:#25283b;font-size:12px;line-height:1.4;text-decoration:none}
+.discovery-game-tile__art{width:100%;max-width:88px;aspect-ratio:1;display:grid;place-items:center;background:#e2e7f4;border-radius:14px;overflow:hidden;color:#08085b}
+.discovery-game-tile__art img{width:100%;height:100%;object-fit:cover}
+.discovery-game-tile>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.discovery-game-tile:hover .discovery-game-tile__art{box-shadow:0 0 0 2px #808bd4}
+.game-service-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px;min-width:0}
+.game-service-tabs a,.game-service-tabs span{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;line-height:1.25;background:#f2f3f7;color:#26293b;border:1px solid transparent;text-decoration:none}
+.game-service-tabs .is-active{background:#010154;color:white}
+.game-service-tabs a:hover{border-color:#08085b}
+.discovery-list{width:min(1160px,calc(100% - 32px));margin:24px auto;min-width:0}
+.discovery-list__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.discovery-list__product{display:flex;gap:10px;align-items:center;border:1px solid #dee3ef;border-radius:12px;padding:12px;color:#151627;min-width:0;text-decoration:none}
+.discovery-list__product img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.discovery-list__product strong,.discovery-list__product small{display:block;overflow-wrap:anywhere}
+.discovery-list__product small{color:#656b7a;margin-top:5px}
+.discovery-list__pagination{display:flex;gap:12px;align-items:center;justify-content:center;margin:20px 0}
+.discovery-list__pagination button{padding:8px 14px;border:1px solid #dce1ec;border-radius:8px;background:white;color:#08085b}
+@media(max-width:1000px){.discovery-game-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:600px){
+.home-game-discovery{width:calc(100% - 24px);margin:24px auto;gap:20px}
+.discovery-pair{grid-template-columns:minmax(0,1fr);gap:20px}
+.discovery-section header h2{font-size:18px;gap:5px}
+.discovery-section header svg{width:22px;height:22px}
+.discovery-section header a{font-size:11px}
+.discovery-game-grid,.discovery-pair .discovery-game-grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:calc((100% - 30px)/4);gap:12px 10px;padding:12px;overflow-x:auto;overscroll-behavior-x:none;scroll-snap-type:x mandatory;scrollbar-width:none}
+.discovery-game-tile{scroll-snap-align:start;font-size:11px}
+.discovery-game-tile:last-child{scroll-snap-align:end}
+.discovery-list__grid{grid-template-columns:minmax(0,1fr)}
+.game-service-tabs{gap:6px}.game-service-tabs a,.game-service-tabs span{font-size:12px;padding:7px 10px}
+}
