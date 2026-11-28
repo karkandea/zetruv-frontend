@@ -1,0 +1,28 @@
+/* One vertical rhythm for the homepage catalog; leave hero/navbar clearance alone. */
+.site-shell--homepage-final .homepage-content {
+  --homepage-section-gap: 32px;
+}
+.site-shell--homepage-final .homepage-content > :is(.flash-section, .home-game-discovery, .popular-recent, .jockey-section, .homepage-accounts, .merchandise, .homepage-articles) {
+  margin-block-start: var(--homepage-section-gap);
+  margin-block-end: 0;
+}
+.site-shell--homepage-final .homepage-content > :is(.jockey-section, .homepage-accounts, .homepage-articles) {
+  height: auto;
+}
+.site-shell--homepage-final .homepage-content > .jockey-section .jockey-grid {
+  height: auto;
+  grid-template-rows: none;
+}
+.site-shell--homepage-final .homepage-content > .homepage-accounts:has(.homepage-accounts__empty) {
+  min-height: 0;
+}
+.site-shell--homepage-final .homepage-content > .homepage-articles .homepage-articles__grid:has(> [role="status"]:only-child) {
+  height: auto;
+}
+.site-shell--homepage-final main > .home-faq {
+  margin-block: 32px;
+}
+@media (max-width: 600px) {
+  .site-shell--homepage-final .homepage-content { --homepage-section-gap: 24px; }
+  .site-shell--homepage-final main > .home-faq { margin-block: 24px; }
+}
