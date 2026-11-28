@@ -95,7 +95,7 @@ export default function VerifyEmailPage() {
           <p>{copy.yourAccountIsActiveAndYouRe}</p>
           {cartWarning && <p className="verify-email-warning" role="status">{copy[cartWarning]}</p>}
           <div className="verify-email-actions">
-            <a href="/account" className="auth-submit verify-email-button">{copy.goToMyAccount}</a>
+            <a href="/account/edit" className="auth-submit verify-email-button">{copy.goToMyAccount}</a>
             <a href="/" className="auth-secondary verify-email-button">{copy.backToHome}</a>
           </div>
         </>}

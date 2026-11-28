@@ -400,12 +400,12 @@ export default function Navbar({ variant = 'default', onAuthenticated, homepageM
               <ChevronDown size={14} aria-hidden="true" />
             </button>
             <nav id="navbar-account-dropdown" className="nav-account__dropdown" aria-label={t.accountMenu} hidden={!isAccountOpen}>
-              <a className="nav-account__identity" href="/account" onClick={() => setIsAccountOpen(false)}>
+              <a className="nav-account__identity" href="/account/edit" onClick={() => setIsAccountOpen(false)}>
                 <span className="nav-account__avatar" aria-hidden="true">{accountInitial}</span>
                 <span><strong>{verifiedSession.customer?.name || t.account}</strong><small>{verifiedSession.customer?.email}</small></span>
               </a>
               <div className="nav-account__links">
-                <a href="/account#account-settings" onClick={() => setIsAccountOpen(false)}><Settings size={18} aria-hidden="true" />{t.settings}</a>
+                <a href="/account/edit#account-settings" onClick={() => setIsAccountOpen(false)}><Settings size={18} aria-hidden="true" />{t.settings}</a>
                 <button type="button" aria-haspopup="dialog" onClick={() => {
                   setIsAccountOpen(false)
                   setIsHelpOpen(true)
@@ -439,7 +439,7 @@ export default function Navbar({ variant = 'default', onAuthenticated, homepageM
       </div>
 
       {homepageMobileMenu && <div id="zetruv-homepage-mobile-nav" className="navbar__mobile-drawer" data-open={isHomepageDrawerOpen} inert={!isHomepageDrawerOpen}>
-        {verifiedSession && <a className="navbar__mobile-account-summary" href="/account" onClick={() => selectNav('account')}>
+        {verifiedSession && <a className="navbar__mobile-account-summary" href="/account/edit" onClick={() => selectNav('account')}>
           <span className="nav-account__avatar" aria-hidden="true">{accountInitial}</span>
           <span><strong>{verifiedSession.customer?.name || t.account}</strong><small>{verifiedSession.customer?.email}</small></span>
         </a>}
