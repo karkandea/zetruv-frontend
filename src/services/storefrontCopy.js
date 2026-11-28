@@ -1,5 +1,11 @@
 // Customer-facing interface text. Product and editorial content comes from the API.
 const messages = {
+  discoveryTopUp: ["Top Up Games","Top Up Games","Top Up Games"],
+  discoveryItems: ["Game Items","Item Games","Item Permainan"],
+  discoveryLogin: ["Top Up Login","Top Up Login","Top Up Login"],
+  discoveryServices: ["Game services","Layanan game","Perkhidmatan permainan"],
+  discoveryUnavailable: ["Currently unavailable","Saat ini tidak tersedia","Tidak tersedia buat masa ini"],
+
   loginProductDetails: ["Product Details","Detail Produk","Butiran Produk"],
   loginOtherPackages: ["Other Packages","Paket Lainnya","Pakej Lain"],
   // Game account checkout
