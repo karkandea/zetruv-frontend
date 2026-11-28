@@ -32,7 +32,7 @@ try {
   assert.equal(await page.locator('.discovery-section--TopUpGame a.discovery-game-tile').count(),home.topUpGames.length)
   const ml=page.locator('.discovery-section--TopUpGame a.discovery-game-tile').filter({hasText:'Mobile Legends'})
   if(await ml.count())await ml.locator('img').evaluate(img=>img.decode())
-  if(width===390||width===1440){await discovery.scrollIntoViewIfNeeded();await discovery.screenshot({path:'/tmp/zetruv-discovery-after-'+width+'.jpg',type:'jpeg',quality:65})}
+  if(width===390||width===1440){await discovery.scrollIntoViewIfNeeded();await discovery.locator('img').evaluateAll(async imgs=>{for(const img of imgs)img.loading='eager';await Promise.all(imgs.map(img=>img.decode().catch(()=>{})))});await discovery.screenshot({path:'/tmp/zetruv-discovery-after-'+width+'.jpg',type:'jpeg',quality:65})}
   dense=true;await page.reload()
   const grid=page.locator('.discovery-section--TopUpGame .discovery-game-grid')
   await grid.locator('a').nth(9).waitFor()
