@@ -108,3 +108,55 @@
   .game-service-tabs { gap: 6px; }
   .game-service-tabs a,.game-service-tabs span { font-size: 12px; padding: 7px 10px; }
 }
+
+
+/* Top Up Games is a compact service launcher, distinct from the featured shelf.
+   Keep the shared lavender panel, but size the grid from actual catalog count. */
+.discovery-section--TopUpGame header a {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #010154;
+  border-radius: 10px;
+}
+.discovery-section--TopUpGame header a:hover {
+  background: #eef1ff;
+  text-decoration: none;
+}
+.discovery-section--TopUpGame .discovery-game-grid {
+  padding: 20px 16px;
+  gap: 20px 16px;
+  grid-template-columns: repeat(min(8, var(--topup-count, 4)), minmax(0, 1fr));
+}
+.discovery-section--TopUpGame .discovery-game-tile {
+  justify-self: center;
+  width: 100%;
+  max-width: 148px;
+  min-height: 44px;
+}
+.discovery-section--TopUpGame .discovery-game-tile__art {
+  max-width: 96px;
+}
+.discovery-section--TopUpGame .discovery-game-tile__name {
+  min-height: 2.8em;
+  text-align: center;
+}
+@media (min-width: 601px) and (max-width: 1000px) {
+  .discovery-section--TopUpGame .discovery-game-grid {
+    grid-template-columns: repeat(min(6, var(--topup-count, 4)), minmax(0, 1fr));
+    padding: 16px 12px;
+    gap: 16px 12px;
+  }
+  .discovery-section--TopUpGame .discovery-game-tile__art { max-width: 88px; }
+}
+@media (max-width: 600px) {
+  .discovery-section--TopUpGame header a { padding: 0 9px; min-height: 40px; }
+  .discovery-section--TopUpGame .discovery-game-grid {
+    grid-template-columns: none;
+    grid-auto-columns: calc((100% - (min(4, var(--topup-count, 4)) - 1) * 10px) / min(4, var(--topup-count, 4)));
+    padding: 12px;
+    gap: 12px 10px;
+    scroll-padding-inline: 12px;
+  }
+  .discovery-section--TopUpGame .discovery-game-tile { max-width: 100%; }
+  .discovery-section--TopUpGame .discovery-game-tile__art { max-width: 80px; }
+}
