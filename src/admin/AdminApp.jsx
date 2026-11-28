@@ -1,3 +1,4 @@
+import ProductReadiness from './ProductReadiness'
 import { AdminForm, AdminField as Field } from './AdminForm'
 import { cloneElement, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cmsRequest, getAdminSession, loginAdmin, logoutAdmin } from './api'
@@ -590,13 +591,28 @@ function ProductEditor({ item, categories, games, onDone }) {
   const initial = useMemo(() => item ? { ...item } : {
     categoryId: initialCategory?.id || '', gameId: '', name: '', slug: '', shortDescription: '',
     description: '', thumbnailUrl: '', heroDesktopUrl: '', heroMobileUrl: '', kind: initialCategory?.kind || 'TopUpGame',
-    isActive: true, isFeatured: false, sortOrder: 0,
+    isActive: false, isFeatured: false, sortOrder: 0,
   }, [item])
   const [form, setForm] = useState(initial)
   const [savedForm, setSavedForm] = useState(initial)
   const [activeTab, setActiveTab] = useState('information')
   const [notice, setNotice] = useState('')
   const [detail, setDetail] = useState(null)
+  const [readiness, setReadiness] = useState(null)
+  const [readinessLoading,setReadinessLoading] = useState(false)
+  const [readinessError,setReadinessError] = useState('')
+  async function loadReadiness() {
+    if (!item?.id) return
+    setReadinessLoading(true);setReadinessError('')
+    try { setReadiness(await cmsRequest('/catalog/products/'+item.id+'/readiness')) }
+    catch(e) {setReadiness(null);setReadinessError(e.message)}
+    finally {setReadinessLoading(false)}
+  }
+  useEffect(()=>{if(activeTab==='publishing') loadReadiness()},[activeTab,item?.id])
+  function navigateReadiness(tab) {
+    if(tab==='provider') { if(dirty && !window.confirm('Perubahan belum disimpan. Buka mapping supplier?')) return; window.location.hash='/provider-mapping'; return }
+    setActiveTab(tab);setError('');setNotice('');setFieldErrors({})
+  }
   const [assets, setAssets] = useState([])
   const markAssetsHandled = useCatalogAssetCleanup(assets)
   const [error, setError] = useState('')
@@ -636,7 +652,8 @@ function ProductEditor({ item, categories, games, onDone }) {
     if (activeTab === 'images') setMediaReady({})
   }
   async function save(event) {
-    event.preventDefault(); setError(''); setNotice('')
+    event.preventDefault(); if(busy) return; setError(''); setNotice('')
+    if(activeTab==='publishing' && !savedForm.isActive && form.isActive && !readiness?.canPublish){setError('Lengkapi checklist kesiapan sebelum mengaktifkan produk.');return}
     if (activeTab === 'information') {
       const errors = productCatalogErrors(form, availableCategories, games)
       setFieldErrors(errors)
@@ -664,12 +681,13 @@ function ProductEditor({ item, categories, games, onDone }) {
       if (item) {
         setSavedForm(nextSaved)
         if (activeTab === 'information' || activeTab === 'images') await loadDetail()
+        if(activeTab==='publishing') await loadReadiness()
         setNotice(activeTab === 'information' ? 'Informasi berhasil disimpan.' : activeTab === 'images' ? 'Gambar utama berhasil disimpan.' : 'Penayangan berhasil disimpan.')
       } else {
         markAssetsHandled()
         onDone(result)
       }
-    } catch (cause) { const key = activeTab === 'information' && catalogServerField(cause.message); if (key) setFieldErrors({ [key]: /slug already exists/i.test(cause.message) ? 'Nama menghasilkan alamat produk yang sudah digunakan. Pilih nama lain.' : cause.message }); else setError(cause.message) }
+    } catch (cause) { if(cause.code==='PRODUCT_NOT_READY' && cause.details?.checks) setReadiness({canPublish:false,checks:cause.details.checks}); const key = activeTab === 'information' && catalogServerField(cause.message); if (key) setFieldErrors({ [key]: /slug already exists/i.test(cause.message) ? 'Nama menghasilkan alamat produk yang sudah digunakan. Pilih nama lain.' : cause.message }); else setError(cause.message) }
     finally { setBusy(false) }
   }
   return <div className="admin-page catalog-product-editor">
@@ -680,7 +698,7 @@ function ProductEditor({ item, categories, games, onDone }) {
     <nav className="catalog-editor-tabs" role="tablist" aria-label="Bagian produk">
       {tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={activeTab === value} className={activeTab === value ? 'is-active' : ''} disabled={!item && value !== 'information'} title={!item && value !== 'information' ? 'Buat produk pada tab Informasi terlebih dahulu.' : undefined} onClick={() => { setActiveTab(value); setError(''); setNotice(''); setFieldErrors({}) }}>{label}{item && tabHasChanges(value) && <span className="catalog-tab-dirty" title="Belum disimpan" />}</button>)}
     </nav>
-    {!item && <p className="catalog-editor-guidance">Simpan informasi produk terlebih dahulu untuk membuka pengaturan harga, gambar, isian pembeli, dan penayangan.</p>}
+    {!item && <p className="catalog-editor-guidance">Produk baru disimpan sebagai draft nonaktif. Lengkapi harga, gambar, isian pembeli, dan checklist sebelum menayangkan.</p>}
     <ErrorBox error={error} /><Notice message={notice} />
     {!['variants', 'inputs'].includes(activeTab) && <form onSubmit={save} noValidate={activeTab === "information"} className="catalog-product-form">
 
@@ -714,13 +732,14 @@ function ProductEditor({ item, categories, games, onDone }) {
 
           {activeTab === 'publishing' && <section className="catalog-form-card"><h2>Penayangan</h2>
             <p className="catalog-muted">Atur apakah produk dapat ditemukan pelanggan dan ditampilkan sebagai unggulan.</p>
-            <Toggle checked={form.isActive} onChange={(value) => set('isActive', value)} label="Tampilkan di Toko" />
+            <ProductReadiness data={readiness} loading={readinessLoading} error={readinessError} onRetry={loadReadiness} onNavigate={navigateReadiness} active={savedForm.isActive} />
+            <Toggle checked={form.isActive} onChange={(value) => { if(value && !savedForm.isActive && !readiness?.canPublish){setError('Lengkapi checklist kesiapan sebelum mengaktifkan produk.');return} set('isActive', value) }} label="Tampilkan di Toko" />
             <Toggle checked={form.isFeatured} onChange={(value) => set('isFeatured', value)} label="Jadikan Produk Unggulan" />
             <details className="catalog-advanced"><summary>Pengaturan Lanjutan</summary><div><span>Alamat produk (otomatis)</span><code>{item?.slug || slugify(form.name) || 'akan-dibuat-otomatis'}</code><p>Alamat lama dijaga agar tautan yang sudah dibagikan tetap berfungsi.</p><span>Proses pesanan</span><p>{FULFILLMENT_LABELS[fulfillmentForKind(savedForm.kind)]}</p>{savedForm.kind === 'TopUpLogin' && <p>Gunakan proses login resmi yang diizinkan penyedia game.</p>}</div></details>
           </section>}
         </div>
       </div>
-      <footer className="catalog-sticky-footer"><span>{tabDirty ? 'Perubahan pada tab ini belum disimpan' : 'Tidak ada perubahan pada tab ini'}</span><div><Button tone="ghost" onClick={resetTab} disabled={!tabDirty || busy}>Batal</Button><button className="admin-button admin-button--primary" disabled={busy || (Boolean(item) && !tabDirty)}>{busy ? 'Menyimpan…' : !item ? 'Buat Produk' : activeTab === 'information' ? 'Simpan Informasi' : activeTab === 'images' ? 'Simpan Gambar Utama' : 'Simpan Penayangan'}</button></div></footer>
+      <footer className="catalog-sticky-footer"><span>{tabDirty ? 'Perubahan pada tab ini belum disimpan' : 'Tidak ada perubahan pada tab ini'}</span><div><Button tone="ghost" onClick={resetTab} disabled={!tabDirty || busy}>Batal</Button><button className="admin-button admin-button--primary" disabled={busy || (Boolean(item) && !tabDirty)}>{busy ? 'Menyimpan…' : !item ? 'Simpan Draft Produk' : activeTab === 'information' ? 'Simpan Informasi' : activeTab === 'images' ? 'Simpan Gambar Utama' : 'Simpan Penayangan'}</button></div></footer>
     </form>}
     {item?.id && detail && activeTab === 'variants' && <div className="catalog-editor-extras"><VariantEditor key="variants" section="variants" productId={item.id} detail={detail} onReload={loadDetail} />{detail.kind === 'GameAccount' && <GameAccountListingEditor productId={item.id} />}</div>}
     {item?.id && detail && activeTab === 'images' && <div className="catalog-editor-extras"><VariantEditor key="images" section="images" productId={item.id} detail={detail} onReload={loadDetail} /></div>}

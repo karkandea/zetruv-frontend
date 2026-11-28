@@ -19,3 +19,8 @@ Agreed 2026-11-29. Keep each phase on one scoped branch; QA before merging DEV. 
 - Unsaved change protection across editor/tab/modal/navigation; session expiry recovery without storing sensitive inputs.
 - Consistent timezone display (WIB), preview desktop/mobile, accessible dialogs and keyboard focus.
 - Test offline, timeout, expired login, navigation, failed mutation, duplicate clicks, empty and loading states.
+
+## Phase 2 implementation notes
+- New products are inactive drafts. Server checks readiness on activation transitions. Existing active products are not automatically unpublished; their warnings remain visible.
+- Blocking: saved information/category/game, active variant/pricing/stock, required buyer schema, provider mapping, voucher inventory, merchandise shipping, account attributes. Optional: thumbnail fallback and mobile background.
+- Before release: update integration fixtures for draft-first creation, regression-test checkout and all seven kinds, evaluate existing active inventory and define post-publication drift policy.
