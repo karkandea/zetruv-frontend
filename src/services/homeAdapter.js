@@ -12,7 +12,7 @@ export function adaptHomepageResponse(result = {}) {
       slug: item.slug, image: item.iconUrl || undefined,
     })),
     popularGames: (result.popularGames ?? []).map((item) => ({
-      id: item.id, name: item.name, image: item.imageUrl || undefined, slug: item.slug,
+      id: item.id, name: item.name, image: item.imageUrl || undefined, slug: item.slug, publisher: item.publisher || undefined,
     })),
     recentPurchases: (result.recentlyPurchased ?? []).map((item) => ({
       id: item.orderItemId,
