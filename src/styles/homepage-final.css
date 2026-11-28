@@ -1576,14 +1576,16 @@
 }
 
 .site-shell--homepage-final .merchandise__viewport {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: calc((100% - (var(--merch-visible-cards) - 1) * var(--merch-gap)) / var(--merch-visible-cards));
+  display: flex;
   gap: var(--merch-gap);
   align-items: stretch;
   width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+  min-width: 0;
+  max-width: 100%;
+  overscroll-behavior-x: none;
+  touch-action: pan-x pan-y pinch-zoom;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   scrollbar-width: none;
@@ -1594,12 +1596,18 @@
 }
 
 .site-shell--homepage-final .merchandise__viewport .merch-card {
-  width: 100%;
+  flex: 0 0 calc((100% - (var(--merch-visible-cards) - 1) * var(--merch-gap)) / var(--merch-visible-cards));
+  width: auto;
+  min-width: 0;
   scroll-snap-align: start;
 }
 
-.site-shell--homepage-final .merchandise__viewport [role='status'] {
-  grid-column: span var(--merch-visible-cards);
+.site-shell--homepage-final .merchandise__viewport .merch-card:last-child {
+  scroll-snap-align: end;
+}
+
+.site-shell--homepage-final .merchandise__viewport > [role='status'] {
+  flex: 0 0 100%;
 }
 
 .site-shell--homepage-final .merchandise__arrow {
@@ -1630,7 +1638,13 @@
   box-shadow: 0 4px 10px rgba(3,5,31,.18);
 }
 
+ .site-shell--homepage-final .merchandise__arrow:disabled {
+  opacity: .42;
+  pointer-events: none;
+  cursor: default;
+}
 @media (max-width: 900px) {
+  .site-shell--homepage-final .merchandise__panel { overflow: clip; }
   .site-shell--homepage-final .merchandise__arrow {
     display: none;
   }
