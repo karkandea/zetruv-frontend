@@ -1257,3 +1257,12 @@
 .account-main .account-btn--outline:not(:disabled):hover { background: #f0f2ff; }
 .account-main .account-btn--primary:not(:disabled):hover { filter: brightness(1.12); }
 .account-main :is(.zetruv-edit-round,.zetruv-profile-signout,.zetruv-profile-actions a):focus-visible { outline: 2px solid #365ddd; outline-offset: 2px; }
+
+/* Shared desktop sidebar follows the scroll, below the fixed navbar. */
+@media (min-width: 861px) {
+  .account-layout > .account-sidebar { position: sticky; top: 159px; align-self: start; max-height: calc(100dvh - 179px); overflow-y: auto; }
+}
+@media (min-width: 861px) and (max-width: 1024px) {
+  .account-layout > .account-sidebar { top: 88px; max-height: calc(100dvh - 108px); }
+}
+#account-settings { scroll-margin-top: 170px; }

@@ -10,7 +10,7 @@ import { readFavorites, setFavorite, subscribeFavorites } from '../services/favo
 import '../styles/account.css'
 
 const navItems = [
-  { key: 'account', label: 'myAccount', href: '/account', icon: UserRound },
+  { key: 'account', label: 'myAccount', href: '/account/edit', icon: UserRound },
   { key: 'orders', label: 'myOrders', href: '/account/orders', icon: ReceiptText },
   { key: 'addresses', label: 'addresses', href: '/account/addresses', icon: MapPin },
   { key: 'favorites', label: 'bookmark', href: '/account/favorites', icon: Bookmark },
@@ -31,7 +31,7 @@ export function AccountShell({ active, customer: profileCustomer, children }) {
   return (
     <div className="account-page">
       <Navbar variant="account" homepageMobileMenu />
-      <main className={`account-layout${active === 'account' ? ' account-layout--overview' : ''}${active === 'orders' ? ' account-layout--orders' : ''}`}>
+      <main className={`account-layout${active === 'orders' ? ' account-layout--orders' : ''}`}>
         <AccountSidebar active={active} customer={profileCustomer === undefined ? sessionCustomer : profileCustomer} />
         <section className="account-main">{children}</section>
       </main>
@@ -45,7 +45,7 @@ function AccountSidebar({ active, customer }) {
   const email = customer?.email || copy.signedOut
   return (
     <aside className="account-sidebar">
-      <a className="account-sidebar__profile" href="/account">
+      <a className="account-sidebar__profile" href="/account/edit">
         <div className="account-sidebar__profile-top">
           <span className="account-avatar account-avatar--small">{name.slice(0, 1).toUpperCase()}</span>
           <div>
@@ -141,16 +141,25 @@ export function AccountOverviewPage() {
   </AccountShell>
 }
 
-export function AccountEditProfilePage() {
+export function AccountEditProfilePage({ canonicalize = false }) {
+  useEffect(() => { if (canonicalize) window.history.replaceState(window.history.state, '', '/account/edit' + window.location.search + window.location.hash) }, [canonicalize])
   const copy = useStorefrontCopy()
   const { token, customer, error, loading } = useRemoteProfile()
+  const [savedProfile, setSavedProfile] = useState(null)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [failure, setFailure] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+  async function signOut() {
+    setLoggingOut(true); setLogoutError('')
+    try { await logoutCustomer(); window.location.href = '/' }
+    catch (e) { setLogoutError(e.message || 'Gagal keluar dari akun'); setLoggingOut(false) }
+  }
   useEffect(() => {
-    if (customer) { setName(customer.name || ''); setPhone(customer.phone || '') }
+    if (customer) { setSavedProfile(customer); setName(customer.name || ''); setPhone(customer.phone || '') }
   }, [customer])
   async function save(e) {
     e.preventDefault(); setSaving(true); setFailure(''); setMessage('')
@@ -161,23 +170,30 @@ export function AccountEditProfilePage() {
       })
       updateCustomerIdentity(result)
       setMessage('Profil berhasil disimpan.')
-      window.location.href = '/account'
+      setSavedProfile(result)
+      setName(result.name || ''); setPhone(result.phone || '')
     } catch (e) { setFailure(e.message || 'Gagal menyimpan profil') }
     finally { setSaving(false) }
   }
   return <AccountShell active="account">
-    <PageHeader title={copy.editProfile} description="Perbarui nama dan nomor HP akun Zetruv." />
+    <PageHeader title={copy.myAccount} description="Perbarui nama dan nomor HP akun Zetruv." />
     {loading ? <LoadingRegion label={copy.loadingProfile}><SkeletonLines/></LoadingRegion>
       : error || !customer ? <p role="alert">Profil tidak tersedia. Silakan masuk kembali.</p>
-      : <form className="zetruv-account-form" onSubmit={save}>
+      : <><form className="zetruv-account-form" onSubmit={save}>
         <label>Nama lengkap<input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} autoComplete="name" /></label>
         <label>Email terverifikasi<input type="email" value={customer.email || ''} disabled /></label>
         <p className="zetruv-form-note">Perubahan email memerlukan verifikasi ulang. Email yang sudah terverifikasi tidak dapat langsung diganti.</p>
         <label>Nomor HP<input type="tel" placeholder="08xxxxxxxxxx" maxLength={24} value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" /></label>
         {failure && <p role="alert" className="zetruv-form-error">{failure}</p>}
         {message && <p role="status">{message}</p>}
-        <div className="zetruv-form-actions"><a href="/account" className="account-btn account-btn--outline">Batal</a><button className="account-btn account-btn--primary" disabled={saving || name.trim().length < 2} type="submit">{saving ? 'Menyimpan…' : 'Simpan perubahan'}</button></div>
-      </form>}
+        <div className="zetruv-form-actions"><button type="button" className="account-btn account-btn--outline" disabled={saving} onClick={()=>{setName(savedProfile?.name || '');setPhone(savedProfile?.phone || '');setMessage('');setFailure('')}}>Batal</button><button className="account-btn account-btn--primary" disabled={saving || name.trim().length < 2} type="submit">{saving ? 'Menyimpan…' : 'Simpan perubahan'}</button></div>
+      </form>
+      <nav id="account-settings" className="zetruv-profile-actions" aria-label={copy.accountNavigation}>
+        <a href="/account/password"><span className="zetruv-profile-actions__icon"><KeyRound size={22}/></span><span><strong>Password</strong><small>Ubah password melalui verifikasi email</small></span><ChevronRight size={18}/></a>
+      </nav>
+      <button type="button" className="zetruv-profile-signout" disabled={loggingOut} onClick={signOut}><LogOut size={18}/>{loggingOut ? 'Keluar…' : 'Keluar dari akun'}</button>
+      {logoutError && <p role="alert">{logoutError}</p>}
+      </>}
   </AccountShell>
 }
 
