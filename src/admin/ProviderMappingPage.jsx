@@ -1,3 +1,5 @@
+import { AdminField } from './AdminForm'
+import { fieldError } from './adminValidation'
 import { useEffect, useMemo, useState } from 'react'
 import { cmsRequest } from './api'
 import './provider-mapping.css'
@@ -67,9 +69,10 @@ export default function ProviderMappingPage() {
   }
 
   async function saveGame(game) {
+    if (busy) return
     const draft = drafts[game.gameId]
-    if (!draft?.providerCode?.trim()) {
-      setError(`Provider code untuk ${game.gameName} wajib diisi.`)
+    if (fieldError(draft?.providerCode,{required:true,maxLength:80})) {
+      setError(`Provider code untuk ${game.gameName} wajib diisi, maksimal 80 karakter.`)
       return
     }
 
@@ -94,13 +97,14 @@ export default function ProviderMappingPage() {
   }
 
   async function saveSku(game, sku) {
+    if (busy) return
     const draft = drafts[game.gameId]?.skus?.[sku.variantId]
     if (!game.mappingId) {
       setError(`Simpan provider ${game.gameName} terlebih dahulu sebelum mapping SKU.`)
       return
     }
-    if (!draft?.providerSku?.trim()) {
-      setError(`Provider SKU untuk ${sku.nominal} wajib diisi.`)
+    if (fieldError(draft?.providerSku,{required:true,maxLength:120})) {
+      setError(`Provider SKU untuk ${sku.nominal} wajib diisi, maksimal 120 karakter.`)
       return
     }
 
@@ -154,14 +158,13 @@ export default function ProviderMappingPage() {
           </header>
 
           <div className="provider-map-game-form">
-            <label className="admin-field">
-              <span>Provider</span>
+            <AdminField label="Provider" rule={{required:true,maxLength:80}}>
               <input
                 value={draft.providerCode}
                 placeholder="contoh: mock / digiflazz"
                 onChange={(event) => setGameDraft(game.gameId, 'providerCode', event.target.value)}
               />
-            </label>
+            </AdminField>
             <label className="provider-map-check">
               <input
                 type="checkbox"
@@ -181,7 +184,7 @@ export default function ProviderMappingPage() {
             <button
               className="admin-button admin-button--primary"
               type="button"
-              disabled={busy === `game:${game.gameId}`}
+              disabled={Boolean(busy)}
               onClick={() => saveGame(game)}
             >{busy === `game:${game.gameId}` ? 'Saving…' : 'Save provider'}</button>
           </div>
@@ -196,7 +199,7 @@ export default function ProviderMappingPage() {
                     <td><strong>{sku.productName}</strong></td>
                     <td>{sku.nominal}</td>
                     <td><code>{sku.zetruvSku}</code></td>
-                    <td><input className="provider-map-sku-input" value={skuDraft.providerSku} placeholder="Provider SKU" onChange={(event) => setSkuDraft(game.gameId, sku.variantId, 'providerSku', event.target.value)} /></td>
+                    <td><AdminField label="SKU Provider" rule={{required:true,maxLength:120}}><input className="provider-map-sku-input" value={skuDraft.providerSku} placeholder="Provider SKU" onChange={(event) => setSkuDraft(game.gameId, sku.variantId, 'providerSku', event.target.value)} /></AdminField></td>
                     <td>{money(sku.sellingPrice)}</td>
                     <td>
                       <label className="provider-map-inline-toggle">
@@ -204,7 +207,7 @@ export default function ProviderMappingPage() {
                         <Status active={sku.mappingActive} ready={sku.isOperational} />
                       </label>
                     </td>
-                    <td><button className="admin-button admin-button--ghost" type="button" disabled={busy === `sku:${sku.variantId}` || !game.mappingId} onClick={() => saveSku(game, sku)}>{busy === `sku:${sku.variantId}` ? 'Saving…' : 'Save'}</button></td>
+                    <td><button className="admin-button admin-button--ghost" type="button" disabled={Boolean(busy) || !game.mappingId} onClick={() => saveSku(game, sku)}>{busy === `sku:${sku.variantId}` ? 'Saving…' : 'Save'}</button></td>
                   </tr>
                 })}
                 {game.skus.length === 0 && <tr><td colSpan="7"><div className="admin-empty">Belum ada nominal/variant untuk game ini.</div></td></tr>}

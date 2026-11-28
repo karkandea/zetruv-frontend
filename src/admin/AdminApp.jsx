@@ -110,7 +110,7 @@ function Panel({ title, subtitle, action, children, className = '' }) {
 }
 
 function Empty({ text = 'No data yet.' }) { return <div className="admin-empty">{text}</div> }
-function ErrorBox({ error }) { return error ? <div className="admin-error">{error}</div> : null }
+function ErrorBox({ error }) { return error ? <div className="admin-error" role="alert">{error}</div> : null }
 function Notice({ message }) { return message ? <div className="admin-notice">{message}</div> : null }
 function Pill({ value }) { return <span className={`admin-pill admin-pill--${String(value || '').toLowerCase()}`}>{String(value ?? '—')}</span> }
 
@@ -378,6 +378,7 @@ function CategoryForm({ item, hasProducts, onDone, onCancel, onDirtyChange }) {
     event.preventDefault(); setError(''); setBusy(true)
     if (!imageReady) { setError('Ikon kategori tidak dapat dimuat. Unggah gambar pengganti.'); setBusy(false); return }
     const slug = item?.slug || slugify(form.name)
+    if (!slug || (!item && slug.replaceAll('-', '_').length > 80)) { setError('Nama kategori harus menghasilkan identitas 1–80 karakter huruf atau angka Latin.'); setBusy(false); return }
     try {
       await cmsRequest(item ? `/catalog/categories/${item.id}` : '/catalog/categories', {
         method: item ? 'PUT' : 'POST',
@@ -780,7 +781,7 @@ function CatalogPage() {
   if (tab === 'products' && editor !== undefined) return <ProductEditor key={editor?.id || 'new-product'} item={editor} categories={data.categories} games={data.games} onDone={doneProduct} />
   return <div className="admin-page catalog-ux">
     <PageHeader eyebrow="KATALOG TOKO" title="Katalog" description="Kelola produk, kategori, dan game di Zetruv."
-      action={<Button onClick={create}>+ Tambah {tab === 'products' ? 'Produk' : tab === 'categories' ? 'Kategori' : 'Game'}</Button>} />
+      action={<Button key={tab} onClick={create}>+ Tambah {tab === 'products' ? 'Produk' : tab === 'categories' ? 'Kategori' : 'Game'}</Button>} />
     <ErrorBox error={error} />
     <div className="admin-tabs" role="tablist" aria-label="Jenis katalog">{tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'is-active' : ''}
       onClick={() => { setTab(value); setEditor(undefined); setQuery(''); setCategory(''); setKind(''); setStatus('') }}>{label}</button>)}</div>

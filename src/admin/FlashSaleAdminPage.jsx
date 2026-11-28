@@ -123,6 +123,7 @@ function FlashEditor({ promo, promos, variants, onBack, onSaved }) {
   const overlapping = overlappingFlashSales(promos, { isActive: draft.isActive, startsAt: startIso, endsAt: endIso }, promo?.id)
 
   async function save() {
+    if (saving) return
     const problems = validateFlashDraft(draft, variants, promos, promo?.id)
     if (problems.length) { setErrors(problems); setTab(problems.some((item) => /[Bb]aris|varian|harga promo|setidaknya/.test(item)) ? 'products' : 'info'); return }
     setSaving(true); setErrors([])

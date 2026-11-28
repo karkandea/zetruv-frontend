@@ -51,6 +51,8 @@ export function discountPercent(normal, sale) {
 export function validateFlashDraft(draft, variantById, promotions, selfId) {
   const errors = []
   if (!draft.name?.trim()) errors.push('Isi nama Flash Sale.')
+  if (String(draft.name || '').length > 160) errors.push('Nama Flash Sale maksimal 160 karakter.')
+  if (String(draft.slug || '').length > 180) errors.push('Slug maksimal 180 karakter.')
   const startsAt = wibInputToIso(draft.startsAt)
   const endsAt = wibInputToIso(draft.endsAt)
   if (!startsAt || !endsAt) errors.push('Isi jadwal mulai dan selesai dalam WIB.')

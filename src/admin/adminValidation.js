@@ -10,7 +10,7 @@ export function fieldError(value, rule) {
   if (rule.options) {
     const options = [...new Set(trimmed.split(/[,\n]/).map(x => x.trim()).filter(Boolean))]
     if (!options.length) return 'Masukkan setidaknya satu pilihan.'
-    if (options.length > 50 || options.some(x => x.length > 100)) return 'Maksimal 50 pilihan, masing-masing 100 karakter.'
+    if (options.length > (rule.maxOptions || 50) || options.some(x => x.length > 100)) return `Maksimal ${rule.maxOptions || 50} pilihan, masing-masing 100 karakter.`
   }
   if (rule.number) {
     const n = Number(trimmed)
