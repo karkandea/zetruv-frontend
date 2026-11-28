@@ -1,4 +1,5 @@
 import GameServiceTabs from '../components/GameServiceTabs'
+import ResponsiveArtwork from '../components/ResponsiveArtwork'
 import { ProductSkeleton } from '../components/Skeleton'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useRef, useState } from 'react'
@@ -138,7 +139,7 @@ function SpecialProduct({ product, slug, joki = false, gameItem = false, voucher
       <Navbar variant="catalog" homepageMobileMenu />
       <main className="special-product-page">
         <section className={`special-product-hero special-product-hero--${joki ? 'joki' : 'voucher'}`}>
-          <img className="special-product-hero__background" src={hero} alt="" />
+          <ResponsiveArtwork className="special-product-hero__background" desktop={product.heroDesktopUrl || hero} mobile={product.heroMobileUrl} fallback={hero} alt="" />
           <div className="special-product-hero__scrim" />
           <div className="special-product-hero__content">
             <div className="special-product-hero__visual"><img src={image} alt="" /></div>

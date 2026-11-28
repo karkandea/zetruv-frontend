@@ -74,3 +74,9 @@
 @media(max-width:1100px){.cms-banner-thumbnail{flex-basis:140px;width:140px;height:84px}.cms-editor-columns{grid-template-columns:1fr}.cms-preview-section{order:0}}
 @media(max-width:700px){.cms-page-heading{flex-direction:column;align-items:stretch}.cms-page-actions{justify-content:flex-start}.cms-banner-row,.cms-layout-row{gap:10px;padding:12px;flex-wrap:wrap}.cms-banner-thumbnail{flex:0 0 125px;width:125px;height:82px}.cms-banner-row-copy{min-width:calc(100% - 185px)}.cms-banner-row-actions{width:100%;justify-content:flex-end}.cms-layout-position{width:14px}.cms-layout-row-copy{min-width:130px}.cms-layout-row>.cms-status{margin-left:auto}.cms-editor-columns{gap:12px}.cms-panel-block{padding:17px}.cms-preview-canvas{height:225px}.cms-date-row{grid-template-columns:1fr}.cms-sort-footer{flex-direction:column;align-items:stretch}.cms-editor-footer{flex-direction:column;align-items:stretch}.cms-editor-buttons{margin-left:0}.cms-layout-dialog>header,.cms-dialog-content,.cms-layout-dialog footer{padding-left:17px;padding-right:17px}}
 @media(prefers-reduced-motion:reduce){.cms-manage-page *, .cms-banner-editor *{transition:none!important}}
+
+/* Match the artwork profiles rather than stretching the desktop/mobile preview. */
+.cms-preview-canvas{height:auto;aspect-ratio:4/1;min-height:140px}
+.cms-preview-canvas--mobile{max-width:315px;aspect-ratio:1;height:auto;min-height:0}
+.cms-preview-canvas .cms-banner-image{position:absolute;inset:0}
+.cms-preview-canvas--mobile .cms-preview-copy{max-width:calc(100% - 32px)}
