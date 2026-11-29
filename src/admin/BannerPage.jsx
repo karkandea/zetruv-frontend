@@ -1,3 +1,4 @@
+import { AdminListState, confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation } from './AdminInteraction'
 import { AdminForm, AdminField } from './AdminForm'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
@@ -63,20 +64,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
   const [newAssets, setNewAssets] = useState([])
   const formId = useId()
   const dirty = JSON.stringify(form) !== JSON.stringify(original)
-  useEffect(() => {
-    const handler = (event) => { if (dirty) event.preventDefault() }
-    window.addEventListener('beforeunload', handler)
-    return () => window.removeEventListener('beforeunload', handler)
-  }, [dirty])
-  useEffect(() => {
-    if (!dirty) return undefined
-    const editorHash = window.location.hash
-    const handleRouteChange = () => {
-      if (!window.confirm('Perubahan banner belum disimpan. Tinggalkan halaman ini?')) window.location.hash = editorHash
-    }
-    window.addEventListener('hashchange', handleRouteChange)
-    return () => window.removeEventListener('hashchange', handleRouteChange)
-  }, [dirty])
+  useAdminDirty(dirty)
   const update = (field, value) => { setForm((previous) => ({ ...previous, [field]: value })); setError('') }
 
   async function cleanupUnused(keepUrl = '') {
@@ -85,7 +73,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
 
   async function close() {
     if (busy) return
-    if (dirty && !window.confirm('Perubahan belum disimpan. Yakin ingin keluar tanpa menyimpan?')) return
+    if (dirty && !await discardAdminChanges('Perubahan belum disimpan. Yakin ingin keluar tanpa menyimpan?')) return
     await cleanupUnused()
     onCancel()
   }
@@ -143,7 +131,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
           <section className="cms-panel-block"><h2><span>4</span> Pengaturan Penayangan</h2>
             <label className="cms-radio"><input type="radio" checked={!form.scheduled} onChange={() => update('scheduled', false)} /> Tampilkan sekarang</label>
             <label className="cms-radio"><input type="radio" checked={form.scheduled} onChange={() => update('scheduled', true)} /> Jadwalkan penayangan</label>
-            {form.scheduled && <div className="cms-date-row"><label className="cms-input-field">Tanggal Mulai<input type="datetime-local" value={form.startsAt} onChange={(event) => update('startsAt', event.target.value)} /></label><label className="cms-input-field">Tanggal Berakhir<input type="datetime-local" value={form.endsAt} onChange={(event) => update('endsAt', event.target.value)} /></label></div>}
+            {form.scheduled && <div className="cms-date-row"><label className="cms-input-field">Tanggal Mulai (WIB)<input type="datetime-local" value={form.startsAt} onChange={(event) => update('startsAt', event.target.value)} /></label><label className="cms-input-field">Tanggal Berakhir (WIB)<input type="datetime-local" value={form.endsAt} onChange={(event) => update('endsAt', event.target.value)} /></label></div>}
             <label className="cms-check"><input type="checkbox" checked={form.isActive} onChange={(event) => update('isActive', event.target.checked)} /> <span><strong>Aktifkan Banner</strong><small>Jika nonaktif, banner tersimpan tetapi tidak tampil di toko.</small></span></label>
           </section>
         </div>
@@ -165,6 +153,7 @@ export default function BannerPage({ storefrontUrl }) {
   const [announcement, setAnnouncement] = useState('')
   const [brokenIds, setBrokenIds] = useState({})
   const dragged = useRef(null)
+  useAdminDirty(dirtyOrder)
 
   async function load() {
     setLoading(true); setError('')
@@ -196,7 +185,7 @@ export default function BannerPage({ storefrontUrl }) {
   }
 
   async function remove(item) {
-    if (!window.confirm(`Hapus banner “${item.title}”? Tindakan ini tidak dapat dibatalkan.`)) return
+    if (!await confirmAdmin(`Hapus banner “${item.title}”? Tindakan ini tidak dapat dibatalkan.`)) return
     try { await cmsRequest(`/homepage/heroes/${item.id}`, { method: 'DELETE' }); await load() }
     catch (err) { setError(err.message) }
   }
@@ -205,18 +194,18 @@ export default function BannerPage({ storefrontUrl }) {
   const visible = items.filter((item) => filter === 'Semua' || bannerState(item) === filter)
   if (editor !== undefined) return <BannerEditor key={editor?.id ?? 'new'} item={editor} nextOrder={(items.length + 1) * 10} uploadSupported={uploadSupported} storefrontUrl={storefrontUrl} onSaved={() => { setEditor(undefined); load() }} onCancel={() => setEditor(undefined)} />
   return <div className="admin-page cms-manage-page">
-    <header className="cms-page-heading"><div><small>TAMPILAN TOKO</small><h1>Banner</h1><p>Kelola banner yang tampil di halaman utama toko.</p></div><div className="cms-page-actions">{storefrontUrl && <a className="admin-button admin-button--ghost" href={storefrontUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Pratinjau Toko</a>}<button className="admin-button admin-button--primary" onClick={() => { if (dirtyOrder && !window.confirm('Urutan banner belum disimpan. Lanjut tanpa menyimpan?')) return; setEditor(null) }} type="button"><Plus size={17} /> Tambah Banner</button></div></header>
+    <header className="cms-page-heading"><div><small>TAMPILAN TOKO</small><h1>Banner</h1><p>Kelola banner yang tampil di halaman utama toko.</p></div><div className="cms-page-actions">{storefrontUrl && <a className="admin-button admin-button--ghost" href={storefrontUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Pratinjau Toko</a>}<button className="admin-button admin-button--primary" onClick={async () => { if (dirtyOrder && !await discardAdminChanges('Urutan banner belum disimpan. Lanjut tanpa menyimpan?')) return; setEditor(null) }} type="button"><Plus size={17} /> Tambah Banner</button></div></header>
     <div className="cms-filter-tabs" role="group" aria-label="Filter status banner">{filters.map((status) => <button key={status} type="button" aria-pressed={filter === status} onClick={() => setFilter(status)}>{status} <span>{status === 'Semua' ? items.length : items.filter((item) => bannerState(item) === status).length}</span></button>)}</div>
     {error && <div role="alert" className="admin-error">{error}</div>}
     <div aria-live="polite" className="cms-sr-only">{announcement}</div>
-    {loading ? <div className="cms-list-placeholder">Memuat daftar banner…</div> : !visible.length ? <div className="cms-list-placeholder"><ImagePlus size={28} /><strong>{items.length ? 'Tidak ada banner dengan status ini.' : 'Belum ada banner.'}</strong><span>{items.length ? 'Pilih filter lain untuk melihat banner.' : 'Tambahkan banner pertama untuk mulai mengatur tampilan toko.'}</span></div> : <div className="cms-sortable-list">
+    {loading ? <AdminListState loading/> : error && !items.length ? <AdminListState error={error} onRetry={load}/> : !visible.length ? <div className="cms-list-placeholder"><ImagePlus size={28} /><strong>{items.length ? 'Tidak ada banner dengan status ini.' : 'Belum ada banner.'}</strong><span>{items.length ? 'Pilih filter lain untuk melihat banner.' : 'Tambahkan banner pertama untuk mulai mengatur tampilan toko.'}</span></div> : <div className="cms-sortable-list">
       {visible.map((item) => {
         const index = items.findIndex((current) => current.id === item.id)
         return <article className="cms-banner-row" key={item.id} draggable={filter === 'Semua'} onDragStart={(event) => { dragged.current = index; event.dataTransfer.effectAllowed = 'move' }} onDragOver={(event) => { if (filter === 'Semua') event.preventDefault() }} onDrop={(event) => { event.preventDefault(); if (dragged.current !== null) move(dragged.current, index); dragged.current = null }} onDragEnd={() => { dragged.current = null }}>
           <div className="cms-sort-controls"><GripVertical size={20} aria-hidden="true" /><div><button type="button" aria-label={`Naikkan ${item.title}`} disabled={filter !== 'Semua' || index === 0} onClick={() => move(index, index - 1)}><ArrowUp size={15} /></button><button type="button" aria-label={`Turunkan ${item.title}`} disabled={filter !== 'Semua' || index === items.length - 1} onClick={() => move(index, index + 1)}><ArrowDown size={15} /></button></div></div>
           <BannerPicture src={item.imageUrl} alt={`Gambar banner ${item.title}`} className="cms-banner-thumbnail" onState={(status) => { setBrokenIds((previous) => previous[item.id] === (status === 'error') ? previous : { ...previous, [item.id]: status === 'error' }) }} />
-          <div className="cms-banner-row-copy"><div className="cms-banner-row-title"><strong>{item.title}</strong><StatusBadge status={bannerState(item)} />{brokenIds[item.id] && <span className="cms-status cms-status--rusak">Gambar Rusak</span>}</div><p>{item.subtitle}</p><small>Posisi {index + 1} · {item.startsAt ? `Mulai ${new Date(item.startsAt).toLocaleDateString('id-ID')}` : 'Tanpa batas waktu'}{item.endsAt ? ` · Berakhir ${new Date(item.endsAt).toLocaleDateString('id-ID')}` : ''}</small></div>
-          <div className="cms-banner-row-actions"><button className="admin-button admin-button--ghost" type="button" onClick={() => { if (dirtyOrder && !window.confirm('Urutan banner belum disimpan. Lanjut tanpa menyimpan?')) return; setEditor(item) }}>Ubah</button><details className="cms-row-menu"><summary aria-label={`Aksi lainnya untuk ${item.title}`}><MoreHorizontal size={20} /></summary><div><button type="button" onClick={() => remove(item)}><Trash2 size={15} /> Hapus banner</button></div></details></div>
+          <div className="cms-banner-row-copy"><div className="cms-banner-row-title"><strong>{item.title}</strong><StatusBadge status={bannerState(item)} />{brokenIds[item.id] && <span className="cms-status cms-status--rusak">Gambar Rusak</span>}</div><p>{item.subtitle}</p><small>Posisi {index + 1} · {item.startsAt ? `Mulai ${new Date(item.startsAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})}` : 'Tanpa batas waktu'}{item.endsAt ? ` · Berakhir ${new Date(item.endsAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})}` : ''}</small></div>
+          <div className="cms-banner-row-actions"><button className="admin-button admin-button--ghost" type="button" onClick={async () => { if (dirtyOrder && !await discardAdminChanges('Urutan banner belum disimpan. Lanjut tanpa menyimpan?')) return; setEditor(item) }}>Ubah</button><details className="cms-row-menu"><summary aria-label={`Aksi lainnya untuk ${item.title}`}><MoreHorizontal size={20} /></summary><div><button type="button" onClick={() => remove(item)}><Trash2 size={15} /> Hapus banner</button></div></details></div>
         </article>
       })}
     </div>}

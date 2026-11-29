@@ -1,3 +1,5 @@
+import { mergeProviderDrafts } from './providerDrafts'
+import { AdminListState, useAdminDirty, discardAdminChanges } from './AdminInteraction'
 import { AdminField } from './AdminForm'
 import { fieldError } from './adminValidation'
 import { useEffect, useMemo, useState } from 'react'
@@ -18,27 +20,25 @@ function Status({ active, ready }) {
 export default function ProviderMappingPage() {
   const [games, setGames] = useState([])
   const [drafts, setDrafts] = useState({})
+  const [baseline,setBaseline]=useState({})
+  const [loading,setLoading]=useState(true)
+  useAdminDirty(JSON.stringify(drafts)!==JSON.stringify(baseline))
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  async function load() {
-    setError('')
+  async function load(savedGameId=null,savedVariantId=null) {
+    setError('');setLoading(true)
     try {
-      const data = await cmsRequest('/provider-mappings')
+      const data=await cmsRequest('/provider-mappings')
+      const fresh=Object.fromEntries(data.map(game=>[game.gameId,{
+        providerCode:game.providerCode||'',nicknameCheckEnabled:Boolean(game.nicknameCheckEnabled),mappingActive:Boolean(game.mappingActive),
+        skus:Object.fromEntries(game.skus.map(sku=>[sku.variantId,{providerSku:sku.providerSku||'',mappingActive:Boolean(sku.mappingActive)}]))
+      }]))
       setGames(data)
-      setDrafts(Object.fromEntries(data.map((game) => [game.gameId, {
-        providerCode: game.providerCode || '',
-        nicknameCheckEnabled: Boolean(game.nicknameCheckEnabled),
-        mappingActive: Boolean(game.mappingActive),
-        skus: Object.fromEntries(game.skus.map((sku) => [sku.variantId, {
-          providerSku: sku.providerSku || '',
-          mappingActive: Boolean(sku.mappingActive),
-        }]))
-      }])))
-    } catch (err) {
-      setError(err.message)
-    }
+      setDrafts(old=>mergeProviderDrafts(fresh,old,baseline,savedGameId,savedVariantId))
+      setBaseline(fresh)
+    }catch(err){setError(err.message)}finally{setLoading(false)}
   }
 
   useEffect(() => { load() }, [])
@@ -88,7 +88,7 @@ export default function ProviderMappingPage() {
         }),
       })
       setNotice(`Mapping ${game.gameName} tersimpan.`)
-      await load()
+      await load(game.gameId)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -119,7 +119,7 @@ export default function ProviderMappingPage() {
         }),
       })
       setNotice(`${sku.productName} · ${sku.nominal} berhasil dimapping.`)
-      await load()
+      await load(game.gameId,sku.variantId)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -140,10 +140,10 @@ export default function ProviderMappingPage() {
       </div>
     </header>
 
-    {error && <div className="admin-error">{error}</div>}
-    {notice && <div className="admin-notice">{notice}</div>}
+    {error && <div className="admin-error" role="alert">{error}<button type="button" className="admin-button admin-button--ghost" onClick={()=>load()}>Coba lagi</button></div>}
+    {notice && <div className="admin-notice" role="status">{notice}</div>}
 
-    {games.length === 0 && !error && <div className="admin-empty">Belum ada produk AUTO_ID yang bisa dimapping.</div>}
+    {loading && <AdminListState loading/>}{!loading && games.length===0&&!error&&<AdminListState empty title="Belum ada produk AUTO_ID" description="Tambahkan produk Top Up via ID untuk mengatur mapping."/>}
 
     <div className="provider-map-stack">
       {games.map((game) => {
@@ -160,7 +160,7 @@ export default function ProviderMappingPage() {
           <div className="provider-map-game-form">
             <AdminField label="Provider" rule={{required:true,maxLength:80}}>
               <input
-                value={draft.providerCode}
+                disabled={Boolean(busy)||loading} value={draft.providerCode}
                 placeholder="contoh: mock / digiflazz"
                 onChange={(event) => setGameDraft(game.gameId, 'providerCode', event.target.value)}
               />
@@ -168,7 +168,7 @@ export default function ProviderMappingPage() {
             <label className="provider-map-check">
               <input
                 type="checkbox"
-                checked={draft.nicknameCheckEnabled}
+                disabled={Boolean(busy)||loading} checked={draft.nicknameCheckEnabled}
                 onChange={(event) => setGameDraft(game.gameId, 'nicknameCheckEnabled', event.target.checked)}
               />
               <span>Nickname check supported</span>
@@ -176,7 +176,7 @@ export default function ProviderMappingPage() {
             <label className="provider-map-check">
               <input
                 type="checkbox"
-                checked={draft.mappingActive}
+                disabled={Boolean(busy)||loading} checked={draft.mappingActive}
                 onChange={(event) => setGameDraft(game.gameId, 'mappingActive', event.target.checked)}
               />
               <span>Mapping active</span>
@@ -199,11 +199,11 @@ export default function ProviderMappingPage() {
                     <td><strong>{sku.productName}</strong></td>
                     <td>{sku.nominal}</td>
                     <td><code>{sku.zetruvSku}</code></td>
-                    <td><AdminField label="SKU Provider" rule={{required:true,maxLength:120}}><input className="provider-map-sku-input" value={skuDraft.providerSku} placeholder="Provider SKU" onChange={(event) => setSkuDraft(game.gameId, sku.variantId, 'providerSku', event.target.value)} /></AdminField></td>
+                    <td><AdminField label="SKU Provider" rule={{required:true,maxLength:120}}><input className="provider-map-sku-input" disabled={Boolean(busy)||loading} value={skuDraft.providerSku} placeholder="Provider SKU" onChange={(event) => setSkuDraft(game.gameId, sku.variantId, 'providerSku', event.target.value)} /></AdminField></td>
                     <td>{money(sku.sellingPrice)}</td>
                     <td>
                       <label className="provider-map-inline-toggle">
-                        <input type="checkbox" checked={skuDraft.mappingActive} onChange={(event) => setSkuDraft(game.gameId, sku.variantId, 'mappingActive', event.target.checked)} />
+                        <input type="checkbox" disabled={Boolean(busy)||loading} checked={skuDraft.mappingActive} onChange={(event) => setSkuDraft(game.gameId, sku.variantId, 'mappingActive', event.target.checked)} />
                         <Status active={sku.mappingActive} ready={sku.isOperational} />
                       </label>
                     </td>

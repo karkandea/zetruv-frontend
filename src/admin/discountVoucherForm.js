@@ -1,14 +1,9 @@
+import { toWibInput, wibInputToIso } from './flashSaleAdminUtils.js'
 export const VOUCHER_TYPES = ['Fixed', 'Percentage']
 
 const optionalNumber = (value) => value === '' || value == null ? null : Number(value)
 
-export function toLocalDatetime(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-  return local.toISOString().slice(0, 16)
-}
+export const toLocalDatetime = toWibInput
 
 export function toVoucherPayload(form) {
   return {
@@ -21,8 +16,8 @@ export function toVoucherPayload(form) {
     maxUses: optionalNumber(form.maxUses),
     maxUsesPerCustomer: optionalNumber(form.maxUsesPerCustomer),
     isActive: Boolean(form.isActive),
-    startsAt: new Date(form.startsAt).toISOString(),
-    endsAt: new Date(form.endsAt).toISOString(),
+    startsAt: wibInputToIso(form.startsAt),
+    endsAt: wibInputToIso(form.endsAt),
   }
 }
 
@@ -34,8 +29,8 @@ export function validateVoucherForm(form) {
   if (form.type === 'Percentage' && form.maximumDiscount !== '' && form.maximumDiscount != null && Number(form.maximumDiscount) <= 0) return 'Maximum discount must be positive.'
   if (!Number.isFinite(Number(form.minimumSpend)) || Number(form.minimumSpend) < 0) return 'Minimum spend cannot be negative.'
   if (['maxUses', 'maxUsesPerCustomer'].some(key => form[key] !== '' && form[key] != null && (!Number.isInteger(Number(form[key])) || Number(form[key]) <= 0))) return 'Usage limits must be positive whole numbers.'
-  const from = Date.parse(form.startsAt)
-  const until = Date.parse(form.endsAt)
+  const from = Date.parse(wibInputToIso(form.startsAt))
+  const until = Date.parse(wibInputToIso(form.endsAt))
   if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from) return 'End date must be later than start date.'
   return null
 }

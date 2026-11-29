@@ -1,3 +1,4 @@
+import { AdminListState, confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation } from './AdminInteraction'
 import { AdminField } from './AdminForm'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -109,15 +110,9 @@ function FlashEditor({ promo, promos, variants, onBack, onSaved }) {
     if (from == null || to == null || from === to || from < 0 || to < 0 || from >= draft.items.length || to >= draft.items.length) return
     const next = [...draft.items]; next.splice(to, 0, next.splice(from, 1)[0]); update({ items: next })
   }
-  const goBack = () => { if (dirty && !window.confirm('Perubahan belum disimpan. Kembali tanpa menyimpan?')) return; allowLeave.current = true; onBack() }
+  const goBack = async () => { if (dirty && !await discardAdminChanges('Perubahan belum disimpan. Kembali tanpa menyimpan?')) return; allowLeave.current = true; approveAdminNavigation(); onBack() }
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer) }, [])
-  useEffect(() => {
-    const selfHash = window.location.hash
-    const guard = () => { if (window.location.hash !== selfHash && dirty && !allowLeave.current && !window.confirm('Perubahan belum disimpan. Tinggalkan editor?')) window.location.hash = selfHash }
-    const unload = (event) => { if (dirty) { event.preventDefault(); event.returnValue = '' } }
-    window.addEventListener('hashchange', guard); window.addEventListener('beforeunload', unload)
-    return () => { window.removeEventListener('hashchange', guard); window.removeEventListener('beforeunload', unload) }
-  }, [dirty])
+  useAdminDirty(dirty)
   const startIso = wibInputToIso(draft.startsAt)
   const endIso = wibInputToIso(draft.endsAt)
   const overlapping = overlappingFlashSales(promos, { isActive: draft.isActive, startsAt: startIso, endsAt: endIso }, promo?.id)
@@ -132,6 +127,7 @@ function FlashEditor({ promo, promos, variants, onBack, onSaved }) {
         method: promo ? 'PUT' : 'POST', body: JSON.stringify(flashPayload(draft)),
       })
       allowLeave.current = true
+      approveAdminNavigation()
       setDirty(false)
       onSaved(typeof result === 'string' && result.includes('-') ? result : promo?.id)
     } catch (error) { setErrors([error.message]) } finally { setSaving(false) }
@@ -200,7 +196,7 @@ export default function FlashSaleAdminPage() {
   const goTo = (id) => { window.location.hash = id ? `/flash-sale/${id}` : '/flash-sale' }
   async function disable(promo) {
     const running = flashState(promo, now) === 'running'
-    if (!window.confirm(`Nonaktifkan "${promo.name}"?${running ? '\n\nPromo sedang berjalan dan akan segera hilang dari toko. Harga normal kembali berlaku.' : ''}\n\nPromo dapat diaktifkan lagi dari editor selama jadwalnya valid.`)) return
+    if (!await confirmAdmin(`Nonaktifkan "${promo.name}"?${running ? '\n\nPromo sedang berjalan dan akan segera hilang dari toko. Harga normal kembali berlaku.' : ''}\n\nPromo dapat diaktifkan lagi dari editor selama jadwalnya valid.`)) return
     setBusy(true); setError('')
     try { await cmsRequest(`/promotions/${promo.id}`, { method: 'DELETE' }); await load(); setNotice('Flash Sale berhasil dinonaktifkan.') }
     catch (err) { setError(err.message) } finally { setBusy(false) }
@@ -218,7 +214,7 @@ export default function FlashSaleAdminPage() {
   return <div className="admin-page fsa-admin"><header className="fsa-list-heading"><div><span className="fsa-eyebrow">TOKO · PROMOSI</span><h1>Flash Sale</h1><p>Kelola promo kilat yang tampil di toko.</p></div><button type="button" className="fsa-primary" onClick={() => goTo('baru')}><Plus size={18} /> Buat Flash Sale</button></header>
     {error && <div className="fsa-errors" role="alert">{error}</div>}{notice && <div className="fsa-notice" role="status"><CheckCircle2 size={18} /> {notice}</div>}
     <div className="fsa-stats"><div><span>Sedang Berjalan</span><strong>{runningCount}</strong><small>Aktif sekarang</small></div><div><span>Terjadwal</span><strong>{scheduledCount}</strong><small>Belum dimulai</small></div><div><span>Total Varian</span><strong>{totalVariants}</strong><small>Di seluruh promo</small></div></div>
-    {loading ? <div className="fsa-panel fsa-loading">Memuat daftar Flash Sale…</div> : promos.length === 0 ? <div className="fsa-panel fsa-inline-empty">Belum ada Flash Sale. Klik <strong>Buat Flash Sale</strong> untuk memulai.</div> : <div className="fsa-promo-list">{promos.map((promo) => <article className="fsa-promo-card" key={promo.id}>
+    {loading ? <AdminListState loading/> : error && !promos.length ? <AdminListState error={error} onRetry={load}/> : promos.length === 0 ? <div className="fsa-panel fsa-inline-empty">Belum ada Flash Sale. Klik <strong>Buat Flash Sale</strong> untuk memulai.</div> : <div className="fsa-promo-list">{promos.map((promo) => <article className="fsa-promo-card" key={promo.id}>
       <div className="fsa-promo-top"><div><h2>{promo.name}</h2><div className="fsa-promo-badges"><Status promo={promo} now={now} /><span>{promo.items?.length || 0} varian</span></div></div><div className="fsa-promo-actions"><button type="button" className="fsa-outline" onClick={() => goTo(promo.id)}>Ubah</button>{promo.isActive && <button type="button" className="fsa-ghost fsa-danger-text" disabled={busy} onClick={() => disable(promo)}>Nonaktifkan</button>}</div></div>
       <div className="fsa-promo-times"><div><CalendarClock size={18} /><span>Mulai</span><strong>{wibDate(promo.startsAt)}</strong></div><div><CalendarClock size={18} /><span>Selesai</span><strong>{wibDate(promo.endsAt)}</strong></div></div>
       {flashState(promo, now) === 'running' && <div className="fsa-promo-remaining"><Clock3 size={17} /> Sisa waktu: <strong><Remaining end={promo.endsAt} now={now} /></strong></div>}

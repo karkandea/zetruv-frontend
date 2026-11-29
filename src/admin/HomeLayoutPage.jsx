@@ -1,3 +1,4 @@
+import { AdminListState, confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation } from './AdminInteraction'
 import { AdminForm, AdminField } from './AdminForm'
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowDown, ArrowUp, Check, ExternalLink, GripVertical, Settings2, X } from 'lucide-react'
@@ -45,7 +46,8 @@ function LayoutEditor({ item, onClose, onSave }) {
   const firstInput = useRef(null)
   const dirty = JSON.stringify(form) !== JSON.stringify(item)
   const update = (field, value) => setForm((previous) => ({ ...previous, [field]: value }))
-  function close() { if (!busy && (!dirty || window.confirm('Perubahan belum disimpan. Yakin ingin keluar?'))) onClose() }
+  useAdminDirty(dirty)
+  async function close() { if (!busy && (!dirty || await discardAdminChanges('Perubahan belum disimpan. Yakin ingin keluar?'))) onClose() }
   useEffect(() => {
     firstInput.current?.focus()
     const escape = (event) => { if (event.key === 'Escape') { event.stopPropagation(); close() } }
@@ -95,6 +97,7 @@ export default function HomeLayoutPage({ storefrontUrl }) {
   const [saving, setSaving] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const dragged = useRef(null)
+  useAdminDirty(dirty)
   async function load() {
     setLoading(true); setError('')
     try { setItems(await cmsRequest('/homepage/sections')); setDirty(false) }
@@ -123,12 +126,12 @@ export default function HomeLayoutPage({ storefrontUrl }) {
     <div className="cms-layout-hint"><GripVertical size={17} /> Geser bagian atau gunakan tombol panah untuk mengubah urutannya.</div>
     {error && <div className="admin-error" role="alert">{error}</div>}
     <div className="cms-sr-only" aria-live="polite">{announcement}</div>
-    {loading ? <div className="cms-list-placeholder">Memuat susunan beranda…</div> : !items.length ? <div className="cms-list-placeholder">Belum ada bagian beranda yang bisa diatur.</div> : <div className="cms-sortable-list cms-layout-list">
+    {loading ? <AdminListState loading/> : error && !items.length ? <AdminListState error={error} onRetry={load}/> : !items.length ? <div className="cms-list-placeholder">Belum ada bagian beranda yang bisa diatur.</div> : <div className="cms-sortable-list cms-layout-list">
       {items.map((item, index) => <article key={item.key} className="cms-layout-row" draggable onDragStart={(event) => { dragged.current = index; event.dataTransfer.effectAllowed = 'move' }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (dragged.current !== null) move(dragged.current, index); dragged.current = null }} onDragEnd={() => { dragged.current = null }}>
         <div className="cms-sort-controls"><GripVertical size={20} /><div><button type="button" aria-label={`Naikkan ${item.title}`} disabled={index === 0} onClick={() => move(index, index - 1)}><ArrowUp size={15} /></button><button type="button" aria-label={`Turunkan ${item.title}`} disabled={index === items.length - 1} onClick={() => move(index, index + 1)}><ArrowDown size={15} /></button></div></div>
         <span className="cms-layout-position">{index + 1}</span><div className="cms-layout-row-copy"><strong>{sectionDisplayName(item)}</strong><span>{item.itemLimit} item ditampilkan</span></div>
         <span className={`cms-status cms-status--${item.isEnabled ? 'aktif' : 'nonaktif'}`}>{item.isEnabled ? 'Aktif' : 'Nonaktif'}</span>
-        <button className="admin-button admin-button--ghost" type="button" onClick={() => { if (dirty && !window.confirm('Urutan belum disimpan. Lanjut ke pengaturan bagian?')) return; setEditing(item) }}><Settings2 size={15} /> Atur</button>
+        <button className="admin-button admin-button--ghost" type="button" onClick={async () => { if (dirty && !await discardAdminChanges('Urutan belum disimpan. Lanjut ke pengaturan bagian?')) return; setEditing(item) }}><Settings2 size={15} /> Atur</button>
       </article>)}
     </div>}
     <footer className="cms-sort-footer"><span><Check size={15} /> Bagian nonaktif tetap tersimpan dan bisa diaktifkan kembali.</span>{dirty && <button className="admin-button admin-button--primary" type="button" disabled={saving} onClick={saveOrder}>{saving ? 'Menyimpan…' : 'Simpan Urutan'}</button>}</footer>

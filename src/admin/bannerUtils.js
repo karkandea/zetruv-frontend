@@ -1,3 +1,4 @@
+import { toWibInput, wibInputToIso } from './flashSaleAdminUtils.js'
 export const MAX_BANNER_BYTES = 3 * 1024 * 1024
 
 export const bannerState = (item, now = Date.now()) => {
@@ -14,11 +15,7 @@ export const shiftItem = (items, from, to) => {
   return next
 }
 
-export const toLocalInput = (iso) => {
-  if (!iso) return ''
-  const date = new Date(iso)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
+export const toLocalInput = toWibInput
 
 export const bannerPayload = (form, sortOrder) => ({
   title: form.title.trim(),
@@ -31,8 +28,8 @@ export const bannerPayload = (form, sortOrder) => ({
   secondaryCtaUrl: form.secondaryCtaUrl || null,
   isActive: Boolean(form.isActive),
   sortOrder,
-  startsAt: form.scheduled && form.startsAt ? new Date(form.startsAt).toISOString() : null,
-  endsAt: form.scheduled && form.endsAt ? new Date(form.endsAt).toISOString() : null,
+  startsAt: form.scheduled && form.startsAt ? wibInputToIso(form.startsAt) : null,
+  endsAt: form.scheduled && form.endsAt ? wibInputToIso(form.endsAt) : null,
 })
 
 export const validateBanner = (form, imageReady) => {
@@ -44,7 +41,7 @@ export const validateBanner = (form, imageReady) => {
   if (Boolean(form.secondaryCtaLabel?.trim()) !== Boolean(form.secondaryCtaUrl)) return 'Tulisan dan halaman tujuan tombol kedua harus diisi bersama.'
   if (form.scheduled) {
     if (!form.startsAt || !form.endsAt) return 'Isi tanggal mulai dan tanggal berakhir penayangan.'
-    if (new Date(form.endsAt) <= new Date(form.startsAt)) return 'Tanggal berakhir harus setelah tanggal mulai.'
+    if (!wibInputToIso(form.startsAt) || !wibInputToIso(form.endsAt) || wibInputToIso(form.endsAt) <= wibInputToIso(form.startsAt)) return 'Tanggal berakhir harus setelah tanggal mulai.'
   }
   return ''
 }
