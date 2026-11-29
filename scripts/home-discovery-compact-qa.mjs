@@ -12,10 +12,10 @@ try{
  const metrics=await page.locator('.homepage-content').evaluate(el=>{
  const sections=[...el.children].filter(e=>e.getBoundingClientRect().height>0)
  return {spacing:sections.filter(e=>e.matches('.flash-section,.home-game-discovery,.popular-recent,.jockey-section,.homepage-accounts,.merchandise,.homepage-articles')).map(e=>({name:e.className,margin:parseFloat(getComputedStyle(e).marginTop),actual:e.previousElementSibling?e.getBoundingClientRect().top-e.previousElementSibling.getBoundingClientRect().bottom:null})),
- grids:[...el.querySelectorAll('.discovery-game-grid')].map(g=>{const s=getComputedStyle(g),r=[...g.querySelectorAll('a')].map(a=>a.getBoundingClientRect());return {bg:s.backgroundColor,border:s.borderTopWidth,padding:s.paddingTop,tracks:s.gridTemplateColumns,gap:parseFloat(s.columnGap),step:r.length>1?r[1].x-r[0].x:0,width:r[0]?.width||0}})}
+ grids:[...el.querySelectorAll('.discovery-game-grid')].map(g=>{const s=getComputedStyle(g),r=[...g.querySelectorAll('a')].map(a=>a.getBoundingClientRect());return {kind:g.closest(".discovery-section").className,bg:s.backgroundColor,border:s.borderTopWidth,padding:s.paddingTop,tracks:s.gridTemplateColumns,gap:parseFloat(s.columnGap),step:r.length>1?r[1].x-r[0].x:0,width:r[0]?.width||0}})}
  })
  assert.ok(metrics.grids.length===3,JSON.stringify(metrics))
- for(const g of metrics.grids){assert.equal(g.bg,'rgba(0, 0, 0, 0)');assert.equal(g.border,'0px');assert.equal(g.padding,'0px');assert.ok(g.width<=120);assert.ok(g.step<=136)}
+ for(const g of metrics.grids){const top=g.kind.includes('--TopUpGame');assert.equal(g.bg,top?'rgba(0, 0, 0, 0)':'rgb(238, 241, 255)');assert.equal(g.border,top?'0px':'1px');assert.equal(g.padding,top?'0px':width<=1000?'12px':'16px');assert.ok(g.width<=120);assert.ok(g.step<=136)}
  for(const item of metrics.spacing)assert.equal(item.margin,width<=600?24:32,JSON.stringify(item))
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))
  console.log('PASS',width,JSON.stringify(metrics))
