@@ -1,0 +1,7 @@
+/* Empty catalog: no placeholder cards, no dashed border; only a useful next action. */
+.homepage-accounts__empty.account-catalog-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px 16px; min-height:0; border:0; border-radius:12px; background:#f5f6fa; text-align:center; color:#151627; }
+.account-catalog-empty__icon { display:grid; place-items:center; width:48px; height:48px; background:#e7eaf7; color:#010154; border-radius:12px; }
+.account-catalog-empty__copy strong { font-size:16px; font-weight:600; line-height:1.4; }
+.account-catalog-empty__copy p { font-size:13px; line-height:1.5; color:#626779; margin:4px 0 0; }
+.account-catalog-empty > a, .account-catalog-empty > button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; background:#010154; color:white; border:0; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; }
+.account-catalog-empty > :is(a,button):focus-visible {outline:2px solid #010154; outline-offset:3px;}

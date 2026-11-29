@@ -1,7 +1,7 @@
 import { apiRequest } from '../api/httpClient'
 
-export async function getCatalogGames() {
-  return apiRequest('/catalog/games')
+export async function getCatalogGames({kind} = {}) {
+  return apiRequest('/catalog/games' + (kind ? '?kind=' + encodeURIComponent(kind) : ''))
 }
 
 export async function getCatalogCategories() {

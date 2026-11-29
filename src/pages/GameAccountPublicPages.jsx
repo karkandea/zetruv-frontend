@@ -1,3 +1,4 @@
+import GameAccountEmptyState from '../components/GameAccountEmptyState'
 import GameServiceTabs from '../components/GameServiceTabs'
 import ResponsiveArtwork from '../components/ResponsiveArtwork'
 import { Bone, LoadingRegion, ProductSkeleton, SkeletonItems, SkeletonLines } from '../components/Skeleton'
@@ -31,16 +32,18 @@ export function GameAccountsPage() {
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [retry, setRetry] = useState(0)
   useEffect(() => {
     let active = true
-    getCatalogGames().then((rows) => {
+    setLoading(true); setError('')
+    getCatalogGames({kind: 'GameAccount'}).then((rows) => {
       if (!active) return
       setGames(Array.isArray(rows) ? rows : [])
     })
       .catch(() => { if (active) { setGames([]); setError(copy.weCouldnTLoadTheCatalog) } })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [])
+  }, [retry])
   const visibleGames = useMemo(
     () => games.filter((game) => `${game.name} ${game.publisher || ''}`.toLowerCase().includes(query.trim().toLowerCase())),
     [games, query],
@@ -55,7 +58,8 @@ export function GameAccountsPage() {
       <div className="search-game-grid search-game-grid--browse-primary account-browse-grid">
         <SkeletonItems className="search-game-card" count={6}><Bone variant="thumb" className="search-game-card__thumb" /><SkeletonLines /></SkeletonItems>
       </div>
-    </LoadingRegion> : error ? <StateMessage>{error}</StateMessage>
+    </LoadingRegion> : error ? <GameAccountEmptyState error onRetry={()=>setRetry(n=>n+1)}/>
+      : games.length === 0 ? <GameAccountEmptyState/>
       : visibleGames.length === 0 ? <StateMessage>{copy.noGamesFound}</StateMessage>
       : <div className="search-game-grid search-game-grid--browse-primary account-browse-grid">{visibleGames.map((game) =>
         <CatalogCard key={game.id} product={{ ...game, kind: 'GameAccount', thumbnailUrl: game.imageUrl }}

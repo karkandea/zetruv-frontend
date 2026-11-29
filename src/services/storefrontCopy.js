@@ -1,5 +1,10 @@
 // Customer-facing interface text. Product and editorial content comes from the API.
 const messages = {
+  accountCatalogEmptyTitle: ["No game accounts available yet","Belum ada akun game","Belum ada akaun permainan"],
+  accountCatalogEmptyHint: ["Browse other game products while you wait for new listings.","Sambil menunggu akun baru, jelajahi produk game lainnya.","Sementara menunggu akaun baharu, terokai produk permainan lain."],
+  accountCatalogLoadError: ["Could not load game accounts","Akun game gagal dimuat","Akaun permainan gagal dimuatkan"],
+  accountCatalogRetryHint: ["Check your connection and try again.","Periksa koneksi dan coba lagi.","Semak sambungan dan cuba lagi."],
+
   discoveryTopUp: ["Top Up Games","Top Up Games","Top Up Games"],
   discoveryItems: ["Game Items","Item Games","Item Permainan"],
   discoveryLogin: ["Top Up Login","Top Up Login","Top Up Login"],
