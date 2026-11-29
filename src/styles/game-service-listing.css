@@ -1,0 +1,49 @@
+/* Scoped catalog landing: do not inherit the search page's narrow fixed heading. */
+.search-page.game-service-listing-page .discovery-list {width:min(1160px,calc(100% - 40px));margin:24px auto 48px}
+.game-service-listing-page .discovery-list__breadcrumb {display:flex;align-items:center;gap:8px;font-size:12px;color:#626779;line-height:1.5;min-width:0}
+.discovery-list__breadcrumb a {color:inherit;text-decoration:none;white-space:nowrap}
+.discovery-list__breadcrumb a:hover {text-decoration:underline}
+.discovery-list__breadcrumb svg {flex:none}
+.discovery-list__breadcrumb span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.discovery-list__heading {display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:20px 0 24px}
+.discovery-list__heading > div {min-width:0}
+.discovery-list__category {font-size:13px;font-weight:600;color:#010154;margin:0 0 4px}
+.search-page.game-service-listing-page .discovery-list__heading h1 {width:auto;max-width:none;height:auto;margin:0;display:block;font-size:26px;line-height:1.35;overflow-wrap:anywhere}
+.discovery-list__publisher,.discovery-list__count {margin:6px 0 0;font-size:13px;color:#626779}
+.discovery-list__count {flex:none}
+.game-service-listing-page .discovery-list__grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),270px));gap:16px;justify-content:start}
+.game-service-listing-page .discovery-list__product {display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden;background:#fff;border:1px solid #e0e3eb;border-radius:14px;color:#17171f;min-width:0}
+.game-service-listing-page .discovery-list__product:hover {border-color:#9297bf}
+.discovery-list__art {width:100%;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;background:#eef0f7;color:#626779}
+.game-service-listing-page .discovery-list__art img {width:100%;height:100%;object-fit:cover;border-radius:0;display:block}
+.discovery-list__body {display:flex;flex-direction:column;flex:1;padding:14px;gap:10px;min-width:0}
+.game-service-listing-page .discovery-list__name {font-size:14px;line-height:1.45;min-height:2.9em;font-weight:600;overflow-wrap:anywhere}
+.discovery-list__price {min-height:36px;display:flex;flex-direction:column;justify-content:flex-end}
+.game-service-listing-page .discovery-list__price strong {font-size:16px;color:#010154;line-height:1.4}
+.game-service-listing-page .discovery-list__price small {font-size:11px;margin:0;color:#626779;line-height:1.4}
+.discovery-list__price small:empty {display:none}
+.discovery-list__action {margin-top:auto;min-height:40px;border-top:1px solid #e0e3eb;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:4px;color:#010154;font-size:12px;font-weight:600}
+.discovery-list__action svg {flex:none}
+.discovery-list__empty {display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:32px 16px;background:#f0f2f7;border-radius:12px;color:#010154}
+.discovery-list__empty h2 {font-size:16px;margin:0;color:#17171f}
+.discovery-list__empty p {font-size:13px;color:#626779;margin:0}
+.discovery-list__empty :is(button,a) {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:#010154;color:white;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+.discovery-list__skeleton {border:1px solid #e0e3eb;border-radius:14px;overflow:hidden;background:#fff;padding-bottom:16px}
+.discovery-list__skeleton span {display:block;background:#e8ebf2;border-radius:4px;height:14px;margin:12px 14px}
+.discovery-list__skeleton span:first-child {height:auto;aspect-ratio:16/10;margin:0;border-radius:0}
+.discovery-list__skeleton span:last-child {width:40%}
+.game-service-listing-page :is(a,button):focus-visible {outline:2px solid #010154;outline-offset:2px}
+.game-service-listing-page .discovery-list__pagination button {min-width:44px;min-height:44px;display:grid;place-items:center;cursor:pointer}
+.game-service-listing-page .discovery-list__pagination button:disabled {opacity:.45;cursor:default}
+@media(max-width:850px) {.game-service-listing-page .discovery-list__grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(max-width:600px) {
+.search-page.game-service-listing-page .discovery-list {width:calc(100% - 24px);margin:16px auto 32px}
+.discovery-list__heading {margin:16px 0;gap:8px}
+.search-page.game-service-listing-page .discovery-list__heading h1 {font-size:20px;line-height:1.35}
+.discovery-list__count,.discovery-list__publisher {font-size:12px}
+.game-service-listing-page .discovery-list__grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.discovery-list__body {padding:10px;gap:8px}
+.game-service-listing-page .discovery-list__name {font-size:12px;min-height:2.9em}
+.game-service-listing-page .discovery-list__price strong {font-size:14px}
+.discovery-list__action {font-size:11px}
+}

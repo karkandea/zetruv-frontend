@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { ChevronRight, ChevronLeft, Gamepad2, RefreshCw, PackageOpen } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { getCatalogProducts } from '../services/catalogService'
 import { searchProductHref } from '../services/navbarSearchHelpers'
 import { gameServiceOrder, gameServiceLabels } from '../services/gameDiscovery'
 import '../styles/game-discovery.css'
+import '../styles/game-service-listing.css'
 
 const servicePriority = ['TopUpGame', 'TopUpLogin', 'GameVoucher', 'Joki', 'GameAccount', 'GameItem']
 
@@ -54,6 +56,12 @@ function DefaultGamePage({ slug }) {
   )
 }
 
+function ListingArtwork({url}) {
+  const [failed,setFailed]=useState(false)
+  useEffect(()=>setFailed(false),[url])
+  return <span className="discovery-list__art">{url && !failed ? <img src={url} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/> : <Gamepad2 size={32} aria-hidden="true"/>}</span>
+}
+
 function GameServiceListing({slug,kind}){
   const copy=useStorefrontCopy()
   const [page,setPage]=useState(1)
@@ -71,18 +79,35 @@ function GameServiceListing({slug,kind}){
   },[slug,kind,page,retry])
   const items=result?.items||[]
   const name=items[0]?.gameName || slug.replaceAll('-',' ')
+  const category=copy[gameServiceLabels[kind]]
+  const browse='/search?kind='+encodeURIComponent(kind)
+  const rupiah=value=>'Rp'+new Intl.NumberFormat('id-ID').format(value)
   return <div className="search-site-shell">
     <Navbar homepageMobileMenu/>
-    <main className="search-page search-page--browse">
+    <main className="search-page search-page--browse game-service-listing-page">
       <section className="discovery-list">
-        <p className="search-breadcrumb"><a href="/">{copy.home}</a> / <a href={'/search?kind='+kind}>{copy[gameServiceLabels[kind]]}</a></p>
-        <h1>{name} · {copy[gameServiceLabels[kind]]}</h1>
-        {loading ? <p role="status">{copy.loadingCatalog}</p> : error ? <div role="alert"><p>{copy.weCouldnTLoadTheCatalogPlease}</p><button type="button" onClick={()=>setRetry(n=>n+1)}>{copy.tryAgain}</button></div> : items.length===0 ? <p role="status">{copy.noProductsMatchYourSearch}</p> :
+        <nav className="discovery-list__breadcrumb" aria-label={copy.productBreadcrumb}><a href="/">{copy.home}</a><ChevronRight size={14} aria-hidden="true"/><a href={browse}>{category}</a><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">{name}</span></nav>
+        <header className="discovery-list__heading">
+          <div><p className="discovery-list__category">{category}</p><h1>{name}</h1>{items[0]?.publisher && <p className="discovery-list__publisher">{items[0].publisher}</p>}</div>
+          {!loading && !error && <span className="discovery-list__count">{result?.totalItems ?? items.length} {copy.discoveryProductCount}</span>}
+        </header>
+        {loading ? <div className="discovery-list__grid" role="status" aria-label={copy.loadingCatalog}>{Array.from({length:3},(_,i)=><div key={i} className="discovery-list__skeleton"><span/><span/><span/></div>)}</div> : error || items.length===0 ? <div className="discovery-list__empty" role={error?'alert':'status'}>
+          {error?<RefreshCw size={26} aria-hidden="true"/>:<PackageOpen size={26} aria-hidden="true"/>}
+          <h2>{error?copy.weCouldnTLoadTheCatalogPlease:copy.discoveryEmptyTitle}</h2>
+          {!error && <p>{copy.discoveryEmptyHint}</p>}
+          {error?<button type="button" onClick={()=>setRetry(n=>n+1)}>{copy.tryAgain}</button>:<a href={browse}>{copy.backToCatalog}</a>}
+        </div> :
           <div className="discovery-list__grid">{items.map(item=><a className="discovery-list__product" key={item.id} href={searchProductHref(item)}>
-            {item.thumbnailUrl && <img src={item.thumbnailUrl} alt="" loading="lazy"/>}
-            <span><strong>{item.name}</strong>{item.isAvailable===false ? <small>{copy.discoveryUnavailable}</small> : item.minPrice!=null && <small>Rp{new Intl.NumberFormat('id-ID').format(item.minPrice)}</small>}</span>
+            <ListingArtwork url={item.thumbnailUrl}/>
+            <div className="discovery-list__body">
+              <strong className="discovery-list__name">{item.name}</strong>
+              <div className="discovery-list__price">
+                {item.isAvailable===false ? <small>{copy.discoveryUnavailable}</small> : item.minPrice!=null && <><small>{item.maxPrice>item.minPrice?copy.discoveryPriceFrom:null}</small><strong>{rupiah(item.minPrice)}</strong></>}
+              </div>
+              <div className="discovery-list__action">{copy.discoveryViewDetails}<ChevronRight size={16} aria-hidden="true"/></div>
+            </div>
           </a>)}</div>}
-        {!loading && !error && result?.totalPages>1 && <div className="discovery-list__pagination"><button disabled={page<=1} onClick={()=>setPage(n=>n-1)} aria-label="Previous page">‹</button><span>{page} / {result.totalPages}</span><button disabled={page>=result.totalPages} onClick={()=>setPage(n=>n+1)} aria-label="Next page">›</button></div>}
+        {!loading && !error && result?.totalPages>1 && <div className="discovery-list__pagination"><button disabled={page<=1} onClick={()=>setPage(n=>n-1)} aria-label={copy.previous}><ChevronLeft size={18}/></button><span>{page} / {result.totalPages}</span><button disabled={page>=result.totalPages} onClick={()=>setPage(n=>n+1)} aria-label={copy.next}><ChevronRight size={18}/></button></div>}
       </section>
     </main>
   </div>
