@@ -56,7 +56,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
   const [form, setForm] = useState(original)
   const [imageState, setImageState] = useState(item?.imageUrl ? 'loading' : 'error')
   const [desktopReady, setDesktopReady] = useState(false)
-  const [mobileReady, setMobileReady] = useState(!item?.mobileImageUrl)
+  const [mobileReady, setMobileReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [previewMode, setPreviewMode] = useState('desktop')
@@ -102,10 +102,10 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
         <div className="cms-editor-stack">
           <section className="cms-panel-block"><h2><span>1</span> Gambar Banner</h2>
             {uploadSupported ? <div className="responsive-media-grid">
-              <CatalogImageField profile="bannerDesktop" title="Banner Desktop" uploadPath="/media/banner" value={form.imageUrl} onChange={value => update('imageUrl', value)} onValidityChange={setDesktopReady} onUploaded={asset => setNewAssets(old => [...old, asset])} />
-              <CatalogImageField profile="bannerMobile" optional title="Banner Mobile (opsional)" uploadPath="/media/banner" value={form.mobileImageUrl} onChange={value => update('mobileImageUrl', value)} onValidityChange={setMobileReady} onUploaded={asset => setNewAssets(old => [...old, asset])} />
+              <CatalogImageField profile="bannerDesktop" title="Banner Desktop (wajib)" uploadPath="/media/banner" value={form.imageUrl} onChange={value => update('imageUrl', value)} onValidityChange={setDesktopReady} onUploaded={asset => setNewAssets(old => [...old, asset])} />
+              <CatalogImageField profile="bannerMobile" title="Banner Mobile (wajib)" uploadPath="/media/banner" value={form.mobileImageUrl} onChange={value => update('mobileImageUrl', value)} onValidityChange={setMobileReady} onUploaded={asset => setNewAssets(old => [...old, asset])} />
             </div> : <div className="cms-upload-unavailable"><AlertCircle size={19} /> Unggah gambar belum tersedia.</div>}
-            <p className="cms-helper">Gunakan artwork tanpa teks promosi; judul, deskripsi dan tombol ditampilkan oleh toko. Jika mobile kosong, gambar desktop digunakan.</p>
+            <p className="cms-helper">Gunakan artwork tanpa teks promosi; judul, deskripsi dan tombol ditampilkan oleh toko. Kedua gambar wajib diunggah. Mobile memakai gambar khusus mobile.</p>
           </section>
           <section className="cms-panel-block"><h2><span>2</span> Teks Banner</h2>
             <AdminField className="cms-input-field" label="Judul Banner" rule={{required:true,maxLength:160}}><input id={`${formId}-title`} maxLength={160} value={form.title} onChange={(event) => update('title', event.target.value)} placeholder="Contoh: Promo Top Up Mobile Legends" required /></AdminField>
@@ -122,7 +122,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
         </div>
         <div className="cms-editor-stack">
           <section className="cms-panel-block cms-preview-section"><div className="cms-preview-heading"><h2>Pratinjau Banner</h2><div className="cms-segmented"><button type="button" aria-pressed={previewMode === 'desktop'} onClick={() => setPreviewMode('desktop')}><Monitor size={15} /> Desktop</button><button type="button" aria-pressed={previewMode === 'mobile'} onClick={() => setPreviewMode('mobile')}><Smartphone size={15} /> Mobile</button></div></div>
-            <div className={`cms-preview-canvas cms-preview-canvas--${previewMode}`}><BannerPicture src={previewMode === 'mobile' ? form.mobileImageUrl || form.imageUrl : form.imageUrl} alt="Pratinjau gambar banner" onState={setImageState} />
+            <div className={`cms-preview-canvas cms-preview-canvas--${previewMode}`}><BannerPicture src={previewMode === 'mobile' ? form.mobileImageUrl : form.imageUrl} alt="Pratinjau gambar banner" onState={setImageState} />
               <div className="cms-preview-copy"><strong>{form.title || 'Judul Banner'}</strong><span>{form.subtitle || 'Deskripsi banner akan terlihat di sini.'}</span>{form.primaryCtaLabel && <em>{form.primaryCtaLabel}</em>}</div>
             </div>
             {imageState === 'error' && form.imageUrl && <p role="alert" className="cms-form-error"><AlertCircle size={16} /> Gambar tidak dapat dimuat. Unggah gambar baru sebelum menayangkan.</p>}
@@ -136,7 +136,7 @@ function BannerEditor({ item, nextOrder, uploadSupported, storefrontUrl, onSaved
           </section>
         </div>
       </div>
-      <div className="cms-editor-footer">{error && <p className="cms-form-error" role="alert"><AlertCircle size={17} /> {error}</p>}<div className="cms-editor-buttons"><button type="button" className="admin-button admin-button--ghost" onClick={close}>Batal</button><button disabled={busy || !desktopReady || !mobileReady} className="admin-button admin-button--primary">{busy ? 'Menyimpan…' : item ? 'Simpan Perubahan' : 'Simpan Banner'}</button></div></div>
+      <div className="cms-editor-footer">{error && <p className="cms-form-error" role="alert"><AlertCircle size={17} /> {error}</p>}<div className="cms-editor-buttons"><button type="button" className="admin-button admin-button--ghost" onClick={close}>Batal</button><button disabled={busy || !desktopReady || !mobileReady || !form.imageUrl || !form.mobileImageUrl} className="admin-button admin-button--primary">{busy ? 'Menyimpan…' : item ? 'Simpan Perubahan' : 'Simpan Banner'}</button></div></div>
     </AdminForm>
   </div>
 }
