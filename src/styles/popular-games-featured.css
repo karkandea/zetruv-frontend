@@ -19,16 +19,25 @@
 @media(max-width:600px) {
   .site-shell--homepage-final .featured-games { gap: 8px; }
   .featured-games__all { font-size: 12px; }
-  .featured-games__grid, .popular-recent--paired .featured-games__grid {
-    display: grid; grid-template-columns: none; grid-auto-flow: column;
-    grid-auto-columns: calc((100% - 24px) / 2.25);
-    gap: 10px; overflow-x: auto; overscroll-behavior-x: none;
-    scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px;
-  }
+  .featured-games__grid, .popular-recent--paired .featured-games__grid { grid-template-columns: repeat(min(2, var(--featured-count)), minmax(0,1fr)); gap: 10px; }
   .featured-game { scroll-snap-align: start; border-radius: 12px; }
   .featured-game:last-child { scroll-snap-align: end; }
   .featured-game:focus-visible { outline-offset: -3px; }
   .featured-game__body { padding: 9px; }
   .featured-game__name { font-size: 13px; }
   .featured-game__publisher { font-size: 11px; }
+}
+
+.featured-games__controls { display:flex; align-items:center; gap:8px; }
+.featured-games__controls button { display:grid; place-items:center; width:36px; height:36px; background:#fff; border:1px solid #dce1ef; border-radius:8px; color:#010154; cursor:pointer; }
+.featured-games__controls button:disabled { opacity:.4; cursor:default; }
+.featured-games__controls button:focus-visible { outline:2px solid #010154; outline-offset:2px; }
+.featured-games__grid.featured-games__grid--carousel { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc((100% - 56px)/5); overflow-x:auto; overscroll-behavior-x:none; scroll-snap-type:x mandatory; scrollbar-width:none; }
+.featured-games__grid--carousel .featured-game { scroll-snap-align:start; }
+.featured-games__grid--carousel .featured-game:last-child { scroll-snap-align:end; }
+.popular-recent--paired .featured-games__grid--carousel { grid-auto-columns:calc((100% - 28px)/3); }
+@media(max-width:1000px) { .featured-games__grid.featured-games__grid--carousel { grid-auto-columns:calc((100% - 28px)/3); } }
+@media(max-width:600px) {
+  .featured-games__grid.featured-games__grid--carousel { grid-auto-columns:calc((100% - 10px)/2); }
+  .featured-games__controls button { display:none; }
 }

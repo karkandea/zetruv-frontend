@@ -3,6 +3,7 @@ export function adaptHomepageResponse(result = {}) {
 
   return {
     heroes: result.heroes ?? [],
+    gameCounts: result.gameCounts ?? {},
     topUpGames: result.topUpGames ?? [],
     itemGames: result.itemGames ?? [],
     topUpLoginGames: result.topUpLoginGames ?? [],

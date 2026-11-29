@@ -20,6 +20,7 @@ import '../styles/homepage-section-spacing.css'
 
 const emptyHomepage = {
   heroes: [],
+  gameCounts: {},
   topUpGames: [],
   itemGames: [],
   topUpLoginGames: [],
@@ -40,6 +41,7 @@ export default function HomePage() {
   const [session, setSession] = useState(readCustomerSession)
   const token = session?.accessToken || null
   const [hasError, setHasError] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [loading, setLoading] = useState(true)
   const [supportOpen, setSupportOpen] = useState(false)
 
@@ -72,7 +74,7 @@ export default function HomePage() {
         console.error('Homepage API unavailable.', error)
       })
     return () => { active = false }
-  }, [token])
+  }, [token, retry])
 
   const recent = token && token === loadedFor && !hasError ? data.recentPurchases : []
 
@@ -90,10 +92,10 @@ export default function HomePage() {
           <Hero items={data.heroes} loading={loading} />
           <ServiceCategories items={data.serviceCategories} loading={loading} />
           <FlashSale items={data.flashSale} countdown={data.flashSaleEndsAt} loading={loading} />
-          <HomeGameDiscovery topUpGames={data.topUpGames} itemGames={data.itemGames} topUpLoginGames={data.topUpLoginGames} loading={loading} />
-          <PopularAndRecent popular={data.popularGames} recent={recent} loading={loading} />
+          <HomeGameDiscovery topUpGames={data.topUpGames} itemGames={data.itemGames} topUpLoginGames={data.topUpLoginGames} counts={data.gameCounts} loading={loading} />
+          <PopularAndRecent popular={data.popularGames} total={data.gameCounts?.popularGames} recent={recent} loading={loading} />
           <JockeyGames items={data.jockeyGames} loading={loading} />
-          <GameAccounts items={data.gameAccounts} loading={loading} />
+          <GameAccounts items={data.gameAccounts} loading={loading} error={hasError} onRetry={() => setRetry(n => n + 1)} />
           <Merchandise items={data.merchandise} loading={loading} />
           <LatestArticles items={data.latestArticles} loading={loading} />
         </div>

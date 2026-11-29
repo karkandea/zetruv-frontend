@@ -42,7 +42,7 @@ function useVisibleGlow(enabled) {
   return [ref, visible]
 }
 
-function Section({kind,items,loading}){
+function Section({kind,items,loading,total}){
   const copy=useStorefrontCopy()
   const cards = (items || []).filter(c => c.game?.slug && c.service?.kind === kind)
   const paired = kind !== 'TopUpGame'
@@ -50,7 +50,7 @@ function Section({kind,items,loading}){
   if (!loading && !cards.length) return null
   const count = loading ? 4 : cards.length
   return <section className={'discovery-section discovery-section--'+kind} aria-label={copy[gameServiceLabels[kind]]}>
-    <header><h2><CategoryIcon kind={kind}/>{copy[gameServiceLabels[kind]]}</h2><a href={'/search?kind='+kind}>{copy.viewAll}<ChevronRight size={16}/></a></header>
+    <header><h2><CategoryIcon kind={kind}/>{copy[gameServiceLabels[kind]]}</h2>{!loading && (total ?? cards.length) > 10 && <a href={'/search?kind='+kind}>{copy.viewAll}<ChevronRight size={16}/></a>}</header>
     <div ref={glowRef} className={paired ? 'discovery-panel' : 'discovery-panel--plain'} data-glow={glowVisible ? 'active' : 'idle'}>
     <div className="discovery-game-grid" data-dense={count > 4 ? 'true' : 'false'}>
       {loading ? <SkeletonItems className="discovery-game-tile" count={4}><Bone className="discovery-game-tile__art" variant="thumb"/><Bone width="80%"/></SkeletonItems> : cards.map(card=><GameTile key={card.game.id} card={card}/>)}
@@ -58,10 +58,10 @@ function Section({kind,items,loading}){
     </div>
   </section>
 }
-export default function HomeGameDiscovery({topUpGames=[],itemGames=[],topUpLoginGames=[],loading=false}){
+export default function HomeGameDiscovery({topUpGames=[],itemGames=[],topUpLoginGames=[],counts={},loading=false}){
   if(!loading && !topUpGames.length && !itemGames.length && !topUpLoginGames.length) return null
   return <div className="home-game-discovery">
-    <Section kind="TopUpGame" items={topUpGames} loading={loading}/>
-    <div className="discovery-pair"><Section kind="GameItem" items={itemGames} loading={loading}/><Section kind="TopUpLogin" items={topUpLoginGames} loading={loading}/></div>
+    <Section kind="TopUpGame" items={topUpGames} total={counts.topUpGames} loading={loading}/>
+    <div className="discovery-pair"><Section kind="GameItem" items={itemGames} total={counts.itemGames} loading={loading}/><Section kind="TopUpLogin" items={topUpLoginGames} total={counts.topUpLoginGames} loading={loading}/></div>
   </div>
 }
