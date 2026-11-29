@@ -10,6 +10,7 @@ const date = value => value
 export default function GameVoucherInventory({ productId, variant, onStockChanged }) {
   const [data, setData] = useState(null)
   const [codesText, setCodesText] = useState('')
+  useAdminDirty(Boolean(codesText.trim()))
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -60,7 +61,7 @@ export default function GameVoucherInventory({ productId, variant, onStockChange
   }
 
   async function revoke(item) {
-    if (!await confirmAdmin('Revoke this unassigned code? The raw code cannot be restored after revocation.')) return
+    if (!await confirmAdmin('Cabut kode yang belum dialokasikan? Kode asli tidak dapat dipulihkan setelah dicabut.')) return
     setBusy(true); setError(''); setNotice('')
     try {
       await cmsRequest(`${path}/${item.id}`, { method: 'DELETE' })
@@ -88,7 +89,7 @@ export default function GameVoucherInventory({ productId, variant, onStockChange
       <article><small>Assigned</small><strong>{data.assignedCodeCount}</strong><span>Paid customer orders</span></article>
       <article><small>Revoked</small><strong>{data.revokedCodeCount}</strong><span>Destroyed / unavailable</span></article>
     </div>}
-    <form className="gv-import" onSubmit={importCodes}>
+    <form aria-busy={busy} className="gv-import" onSubmit={importCodes}>
       <label>
         <span>Import codes · one per line</span>
         <textarea rows={7} value={codesText} disabled={busy}

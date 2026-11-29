@@ -1,6 +1,8 @@
 import { normalizeAdminError } from './adminValidation'
 import { apiRequest } from '../api/httpClient'
 
+const notifyAdmin = (message,tone='success') => window.dispatchEvent(new CustomEvent('zetruv:admin-feedback',{detail:{message,tone}}))
+
 const SESSION_KEY = 'zetruv.admin.session'
 
 function asAdminError(error) {
@@ -53,18 +55,21 @@ export async function cmsRequest(path, options = {}) {
   }
 
   try {
-    return await apiRequest(`/cms${path}`, {
+    const result = await apiRequest(`/cms${path}`, {
       ...options,
       headers: {
         Authorization: `Bearer ${session.accessToken}`,
         ...(options.headers || {}),
       },
     })
+    if (['POST','PUT','PATCH','DELETE'].includes(String(options.method || 'GET').toUpperCase()) && !path.startsWith('/media/')) notifyAdmin('Perubahan diterima server.')
+    return result
   } catch (error) {
     if (error?.status === 401 && (!getAdminSession() || getAdminSession()?.accessToken === session.accessToken)) {
       logoutAdmin()
       window.dispatchEvent(new Event('zetruv:admin-session-expired'))
     }
+    if (['POST','PUT','PATCH','DELETE'].includes(String(options.method || 'GET').toUpperCase()) && error?.status !== 401 && error?.name !== 'AbortError' && !path.startsWith('/media/')) notifyAdmin('Perubahan belum terkonfirmasi. Periksa pesan pada form.', 'error')
     throw asAdminError(error)
   }
 }

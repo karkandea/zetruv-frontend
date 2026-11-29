@@ -1,4 +1,4 @@
-import { confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation } from './AdminInteraction'
+import { useAdminDraft, confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation } from './AdminInteraction'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle, AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, ChevronDown,
@@ -70,11 +70,12 @@ function FulfillmentControls({ item, paid, busy, onSave }) {
   const [status, setStatus] = useState(allowed[0] || '')
   const [reference, setReference] = useState(item.fulfillmentReference || '')
   const [message, setMessage] = useState(item.fulfillmentMessage || '')
+  const guard=useAdminDraft({status,reference,message})
   const isLogin = item.fulfillmentMethod === 'MANUAL_LOGIN'
   const needsEvidence = isLogin && status === 'Completed'
   if (!paid || !allowed.length || item.productKind === 'GameVoucher') return null
   return <details className="ops-item-controls"><summary>Perbarui Proses <ChevronDown size={14} /></summary>
-    <form onSubmit={(event) => { event.preventDefault(); onSave({ status, reference, message }) }}>
+    <form onSubmit={async event=>{event.preventDefault();if(busy)return;if(await onSave({status,reference,message}))guard.markSaved()}}>
       <label>Tindakan Selanjutnya<select value={status} onChange={(event) => setStatus(event.target.value)} required>{allowed.map((option) => <option key={option} value={option}>{PROCESS_LABELS[option] || option}</option>)}</select></label>
       {isLogin && <p className="ops-hint">Gunakan jalur pemenuhan yang disetujui publisher. Cocokkan paket dan akun tujuan, dokumentasikan hasil sebelum/sesudah tanpa data rahasia, dan catat referensi transaksi resmi. Jangan meminta OTP atau akses email pelanggan.</p>}
       <label>{needsEvidence ? 'Referensi bukti penyelesaian (wajib)' : 'Referensi Penyelesaian (opsional)'}<input maxLength={180} required={needsEvidence} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Nomor referensi hasil proses" /></label>
@@ -87,10 +88,11 @@ function FulfillmentControls({ item, paid, busy, onSave }) {
 function ShipmentControls({ shipment, busy, onSave }) {
   const [status, setStatus] = useState(shipment.status)
   const [tracking, setTracking] = useState(shipment.trackingNumber || '')
+  const guard=useAdminDraft({status,tracking})
   return <Card title="Pengiriman" subtitle={shipment.serviceName || 'Informasi pengiriman barang'}>
     <div className="ops-shipping-grid"><div><span>Tujuan</span><strong>{[shipment.city, shipment.province].filter(Boolean).join(', ') || '—'}</strong></div>
       <div><span>Ongkir</span><strong>{money(shipment.cost)}</strong></div><div><span>Status</span><Badge value={shipment.status} type="shipment" /></div></div>
-    <form className="ops-shipping-form" onSubmit={(event) => { event.preventDefault(); onSave(status, tracking) }}>
+    <form className="ops-shipping-form" onSubmit={async event=>{event.preventDefault();if(busy)return;if(await onSave(status,tracking))guard.markSaved()}}>
       <label>Status Pengiriman<select value={status} onChange={(event) => setStatus(event.target.value)}>{Object.entries(SHIPMENT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Nomor Resi<input value={tracking} onChange={(event) => setTracking(event.target.value)} maxLength={180} placeholder="Nomor resi pengiriman" /></label>
       <button className="ops-secondary" type="submit" disabled={busy || (status === shipment.status && tracking === (shipment.trackingNumber || ''))}>{busy ? 'Menyimpan…' : 'Simpan Pengiriman'}</button>

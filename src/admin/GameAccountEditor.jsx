@@ -20,7 +20,7 @@ function DefinitionForm({ item, onSave, onCancel, busy, usedKeys = [] }) {
     : blankDefinition)
   const set = (key, value) => setForm((old) => ({ ...old, [key]: value }))
   const choice = isChoiceType(form.type)
-  const dirty = Boolean(item) ? form.label !== item.label || form.type !== item.type || form.isRequired !== item.isRequired || form.showOnCard !== item.showOnCard || form.isActive !== item.isActive || form.optionsText !== (item.options || []).join('\n') : Boolean(form.label)
+  const dirty = Boolean(item) ? form.label !== item.label || form.type !== item.type || form.isRequired !== item.isRequired || form.showOnCard !== item.showOnCard || form.isActive !== item.isActive || form.optionsText !== (item.options || []).join('\n') : JSON.stringify(form)!==JSON.stringify(blankDefinition)
   useAdminDirty(dirty)
   async function close() { if (!dirty || await discardAdminChanges('Perubahan informasi akun belum disimpan. Batalkan?')) onCancel() }
   return <AdminForm className="catalog-info-form" onSubmit={(event) => {
@@ -181,6 +181,7 @@ function AccountValueField({ field, value, onChange }) {
 export function GameAccountListingEditor({ productId }) {
   const [editor, setEditor] = useState(null)
   const [values, setValues] = useState({})
+  useAdminDirty(Boolean(editor)&&JSON.stringify(values)!==JSON.stringify(editor.values||{}))
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
