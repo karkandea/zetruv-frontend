@@ -29,14 +29,59 @@
   min-width: 0;
   padding: 0;
 }
-/* Keep the Itemku-inspired shared background for Item Games and Top Up Login.
-   Fixed tracks prevent sparse catalogs from stretching across the panel. */
-.discovery-pair .discovery-game-grid {
+/* A quiet shared surface, with the artwork carrying the color.
+   The edge-only highlight is masked, never layered over game artwork. */
+.discovery-panel--plain { min-width: 0; }
+.discovery-pair .discovery-panel {
+  position: relative;
+  isolation: isolate;
   flex: 1;
-  padding: 16px;
-  background: #eef1ff;
-  border: 1px solid #dce3ff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid #dce1ef;
   border-radius: 16px;
+  background: linear-gradient(160deg, #f7f8fc 0%, #eef1fa 100%);
+}
+.discovery-pair .discovery-game-grid { padding: 16px; flex: 1; }
+.discovery-panel::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0deg 260deg, #5b76df 298deg, #b6c5ff 328deg, transparent 360deg);
+  opacity: 0;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+@property --zetruv-edge-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .discovery-panel::before {
+    background: conic-gradient(from var(--zetruv-edge-angle), transparent 0deg 260deg, #5b76df 298deg, #c6d2ff 328deg, transparent 360deg);
+    animation: zetruv-edge-sweep 8s linear infinite;
+    animation-play-state: paused;
+  }
+  .discovery-panel[data-glow="active"]::before { animation-play-state: running; }
+  .discovery-section--TopUpLogin .discovery-panel::before { animation-delay: -4s; }
+}
+@keyframes zetruv-edge-sweep {
+  0%, 62% { opacity: 0; --zetruv-edge-angle: 0deg; }
+  65% { opacity: .85; }
+  86% { opacity: .85; }
+  92%, 100% { opacity: 0; --zetruv-edge-angle: 360deg; }
+}
+.discovery-panel[data-glow="idle"]::before { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .discovery-panel::before { animation: none !important; visibility: hidden; }
 }
 .discovery-game-tile {
   min-width: 0;
@@ -95,6 +140,7 @@
   .site-shell--homepage-final .home-game-discovery { width: calc(100% - 24px); margin-top: 24px; gap: 24px; }
 
   .discovery-pair { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .discovery-pair .discovery-panel { border-radius: 12px; }
   .discovery-section header { margin-bottom: 8px; gap: 8px; }
   .discovery-section header h2 { font-size: 18px; gap: 6px; }
   .discovery-section header h2 svg { width: 24px; height: 24px; }
@@ -102,7 +148,6 @@
   .discovery-game-grid { grid-template-columns: none; grid-auto-flow: column; grid-template-rows: auto; grid-auto-columns: min(88px, calc((100% - 36px) / 4)); gap: 12px; padding: 0; overflow-x: auto; overscroll-behavior-x: none; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .discovery-pair .discovery-game-grid {
     padding: 12px;
-    border-radius: 12px;
     scroll-padding-inline: 12px;
   }
   .discovery-game-grid[data-dense="true"] { grid-template-rows: repeat(2, auto); }
