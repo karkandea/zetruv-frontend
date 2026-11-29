@@ -9,6 +9,11 @@ const messages = {
   discoveryItems: ["Game Items","Item Games","Item Permainan"],
   discoveryLogin: ["Top Up Login","Top Up Login","Top Up Login"],
   discoveryServices: ["Game services","Layanan game","Perkhidmatan permainan"],
+  discoveryProductCount: ["products","produk","produk"],
+  discoveryPriceFrom: ["From","Mulai dari","Daripada"],
+  discoveryViewDetails: ["View details","Lihat Detail","Lihat Butiran"],
+  discoveryEmptyTitle: ["No products available yet","Belum ada produk","Belum ada produk"],
+  discoveryEmptyHint: ["Explore other products in this category.","Jelajahi produk lain di kategori ini.","Terokai produk lain dalam kategori ini."],
   discoveryUnavailable: ["Currently unavailable","Saat ini tidak tersedia","Tidak tersedia buat masa ini"],
 
   loginProductDetails: ["Product Details","Detail Produk","Butiran Produk"],
