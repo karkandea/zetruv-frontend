@@ -19,6 +19,7 @@ test('reorder keeps identity and leaves invalid positions unchanged', () => {
 
 const ready = {
   title: 'Promo', subtitle: 'Deskripsi', imageUrl: 'https://api.example.com/media/banners/2026/11/example.webp',
+  mobileImageUrl: 'https://api.example.com/media/banners/2026/11/mobile.webp',
   primaryCtaLabel: '', primaryCtaUrl: '', secondaryCtaLabel: '', secondaryCtaUrl: '',
   isActive: true, scheduled: false, startsAt: '', endsAt: '',
 }
@@ -37,4 +38,9 @@ test('inactive draft retains data, and payload preserves API contract', () => {
   assert.equal(payload.primaryCtaUrl, '/search')
   assert.equal(payload.startsAt, null)
   assert.ok(!Object.hasOwn(payload, 'scheduled'))
+})
+
+test('both banner images are mandatory', () => {
+  assert.match(validateBanner({...ready, imageUrl: ''}, true), /desktop wajib/)
+  assert.match(validateBanner({...ready, mobileImageUrl: ''}, true), /mobile wajib/)
 })

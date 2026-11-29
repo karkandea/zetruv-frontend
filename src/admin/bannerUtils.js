@@ -35,7 +35,8 @@ export const bannerPayload = (form, sortOrder) => ({
 export const validateBanner = (form, imageReady) => {
   if (!form.title.trim()) return 'Judul banner wajib diisi.'
   if (!form.subtitle.trim()) return 'Deskripsi banner wajib diisi.'
-  if (!form.imageUrl) return 'Unggah gambar banner terlebih dahulu.'
+  if (!form.imageUrl?.trim()) return 'Banner desktop wajib diunggah.'
+  if (!form.mobileImageUrl?.trim()) return 'Banner mobile wajib diunggah.'
   if (form.isActive && !imageReady) return 'Gambar tidak dapat dimuat. Ganti gambar sebelum menayangkan banner.'
   if (Boolean(form.primaryCtaLabel?.trim()) !== Boolean(form.primaryCtaUrl)) return 'Tulisan dan halaman tujuan tombol utama harus diisi bersama.'
   if (Boolean(form.secondaryCtaLabel?.trim()) !== Boolean(form.secondaryCtaUrl)) return 'Tulisan dan halaman tujuan tombol kedua harus diisi bersama.'

@@ -118,7 +118,7 @@ export default function Hero({ items = [], loading = false }) {
               aria-hidden={index !== visibleIndex}
             >
               {banner.artwork && (
-                <ResponsiveArtwork className="homepage-hero-card__art" desktop={banner.artwork} mobile={banner.mobileArtwork} fallback={banner.artwork || assets.homepageHeroArtwork} breakpoint={600} alt="" fetchPriority={index === 0 ? 'high' : 'auto'} decoding="async" />
+                <ResponsiveArtwork className="homepage-hero-card__art" desktop={banner.artwork} mobile={banner.mobileArtwork} fallback={banner.artwork || assets.homepageHeroArtwork} breakpoint={600} requireMobile={banner.id !== 'no-active-banner'} alt="" fetchPriority={index === 0 ? 'high' : 'auto'} decoding="async" />
               )}
               {banner.images && (
                 <div className={`homepage-hero-card__visual homepage-hero-card__visual--${banner.theme}`} aria-hidden="true">
