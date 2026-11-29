@@ -1,3 +1,4 @@
+import { AdminInteraction, confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation, hasAdminDirty, AdminListState } from './AdminInteraction'
 import ProductReadiness from './ProductReadiness'
 import { AdminForm, AdminField as Field } from './AdminForm'
 import { cloneElement, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -68,9 +69,9 @@ const fulfillmentForKind = (kind) => kind === 'TopUpGame' ? 'AUTO_ID' : kind ===
 const FOOTER_GROUPS = ['Page', 'Support', 'Legality']
 
 const money = (value) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value || 0))
-const date = (value) => value ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—'
-const toInputDate = (value) => value ? new Date(value).toISOString().slice(0, 16) : ''
-const toIso = (value) => value ? new Date(value).toISOString() : null
+const date = (value) => value ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(value)) : '—'
+const toInputDate = toWibInput
+const toIso = wibInputToIso
 const numberOrNull = (value) => value === '' || value == null ? null : Number(value)
 const slugify = (value = '') => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -110,41 +111,27 @@ function Panel({ title, subtitle, action, children, className = '' }) {
   return <section className={`admin-panel ${className}`}><header><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{action}</header>{children}</section>
 }
 
-function Empty({ text = 'No data yet.' }) { return <div className="admin-empty">{text}</div> }
+function Empty({ text = 'Belum ada data.' }) { return <div className="admin-empty">{text}</div> }
 function ErrorBox({ error }) { return error ? <div className="admin-error" role="alert">{error}</div> : null }
-function Notice({ message }) { return message ? <div className="admin-notice">{message}</div> : null }
+function Notice({ message }) { return message ? <div className="admin-notice" role="status">{message}</div> : null }
 function Pill({ value }) { return <span className={`admin-pill admin-pill--${String(value || '').toLowerCase()}`}>{String(value ?? '—')}</span> }
 
 function Modal({ title, onClose, children, wide = false }) {
+  const closeRef=useRef(onClose);closeRef.current=onClose
+  useEffect(()=>{
+    const handle=event=>{if(event.key==='Escape'&&!document.querySelector('.admin-confirm-dialog[open]')){event.preventDefault();closeRef.current()}}
+    window.addEventListener('keydown',handle)
+    return()=>window.removeEventListener('keydown',handle)
+  },[])
   return <div className="admin-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-    <div className={`admin-modal${wide ? ' admin-modal--wide' : ''}`}>
-      <header><h2>{title}</h2><button type="button" onClick={onClose}>×</button></header>
+    <div role="dialog" aria-modal="true" aria-label={title} className={`admin-modal${wide ? ' admin-modal--wide' : ''}`}>
+      <header><h2>{title}</h2><button type="button" aria-label="Tutup" onClick={onClose}>×</button></header>
       <div className="admin-modal-body">{children}</div>
     </div>
   </div>
 }
 
-function useCatalogUnsavedGuard(dirty) {
-  useEffect(() => {
-    if (!dirty) return undefined
-    const initialHash = window.location.hash
-    let restoring = false
-    const beforeUnload = (event) => event.preventDefault()
-    const onHashChange = () => {
-      if (restoring) { restoring = false; return }
-      if (!window.confirm('Ada perubahan yang belum disimpan. Yakin ingin meninggalkan halaman?')) {
-        restoring = true
-        window.location.hash = initialHash
-      }
-    }
-    window.addEventListener('beforeunload', beforeUnload)
-    window.addEventListener('hashchange', onHashChange)
-    return () => {
-      window.removeEventListener('beforeunload', beforeUnload)
-      window.removeEventListener('hashchange', onHashChange)
-    }
-  }, [dirty])
-}
+function useCatalogUnsavedGuard(dirty) { useAdminDirty(dirty) }
 
 function useCatalogAssetCleanup(assets) {
   const currentAssets = useRef(assets)
@@ -154,7 +141,7 @@ function useCatalogAssetCleanup(assets) {
   return () => { handled.current = true }
 }
 
-function Login({ onLogin }) {
+function Login({ onLogin, reauth = false }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -171,7 +158,7 @@ function Login({ onLogin }) {
   return <main className="admin-login-shell">
     <section className="admin-login-card">
       <div className="admin-login-brand"><span>Z</span><div><b>Zetruv</b><small>Admin Console</small></div></div>
-      <div className="admin-login-copy"><small>SECURE CMS ACCESS</small><h1>Run Zetruv from one place.</h1><p>Manage storefront content, catalog, promotions, articles, orders, and site settings using the live Zetruv backend.</p></div>
+      <div className="admin-login-copy"><small>SECURE CMS ACCESS</small><h1>{reauth ? 'Sesi login berakhir' : 'Masuk ke Admin Zetruv'}</h1><p>{reauth ? 'Masuk kembali untuk melanjutkan. Isian yang sedang diedit tetap ada. Cek status penyimpanan sebelum mencoba lagi.' : 'Kelola katalog, konten, promosi, dan pesanan toko.'}</p></div>
       <form onSubmit={submit}>
         <ErrorBox error={error} />
         <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
@@ -348,7 +335,7 @@ function HomepagePage() {
   const [heroes, setHeroes] = useState([]); const [sections, setSections] = useState([]); const [editingHero, setEditingHero] = useState(undefined); const [editingSection, setEditingSection] = useState(null); const [error, setError] = useState('')
   async function load() { setError(''); try { const [h, s] = await Promise.all([cmsRequest('/homepage/heroes'), cmsRequest('/homepage/sections')]); setHeroes(h); setSections(s) } catch (err) { setError(err.message) } }
   useEffect(() => { load() }, [])
-  async function removeHero(item) { if (!confirm(`Delete hero “${item.title}”?`)) return; try { await cmsRequest(`/homepage/heroes/${item.id}`, { method: 'DELETE' }); load() } catch (err) { setError(err.message) } }
+  async function removeHero(item) { if (!await confirmAdmin(`Delete hero “${item.title}”?`)) return; try { await cmsRequest(`/homepage/heroes/${item.id}`, { method: 'DELETE' }); load() } catch (err) { setError(err.message) } }
   return <div className="admin-page"><PageHeader eyebrow="CONTENT" title="Homepage" description="Manage the live homepage banners and section configuration exposed by GET /api/v1/homepage." action={<Button onClick={() => setEditingHero(null)}>+ New hero</Button>} /><ErrorBox error={error} />
     <Panel title="Hero banners" subtitle="Scheduled banners, CTA links, ordering, and visibility"><div className="admin-card-list">{heroes.length ? heroes.map((item) => <article className="admin-row-card" key={item.id}><div className="admin-thumb">{item.imageUrl ? <img src={item.imageUrl} alt="" /> : '◫'}</div><div className="admin-row-card-copy"><div><strong>{item.title}</strong><Pill value={item.isActive ? 'Active' : 'Inactive'} /></div><p>{item.subtitle}</p><small>Sort {item.sortOrder} · {item.startsAt ? `Starts ${date(item.startsAt)}` : 'Always available'}</small></div><div className="admin-row-actions"><Button tone="ghost" onClick={() => setEditingHero(item)}>Edit</Button><Button tone="danger" onClick={() => removeHero(item)}>Delete</Button></div></article>) : <Empty text="No hero banners configured." />}</div></Panel>
     <Panel title="Homepage sections" subtitle="Titles, CTA text, ordering, visibility, and item limits"><div className="admin-table-wrap"><table><thead><tr><th>Key</th><th>Title</th><th>Status</th><th>Limit</th><th>Order</th><th /></tr></thead><tbody>{sections.map((item) => <tr key={item.key}><td><code>{item.key}</code></td><td><strong>{item.title}</strong><small>{item.subtitle}</small></td><td><Pill value={item.isEnabled ? 'Enabled' : 'Disabled'} /></td><td>{item.itemLimit}</td><td>{item.sortOrder}</td><td><Button tone="ghost" onClick={() => setEditingSection(item)}>Edit</Button></td></tr>)}</tbody></table></div></Panel>
@@ -370,7 +357,7 @@ function CategoryForm({ item, hasProducts, onDone, onCancel, onDirtyChange }) {
   useCatalogUnsavedGuard(dirty)
   const set = (key, value) => setForm((old) => ({ ...old, [key]: value }))
   async function cancel() {
-    if (dirty && !confirm('Perubahan kategori belum disimpan. Batalkan?')) return
+    if (dirty && !await discardAdminChanges('Perubahan kategori belum disimpan. Batalkan?')) return
     await discardCatalogAssets(assets)
     markAssetsHandled()
     onCancel()
@@ -419,7 +406,7 @@ function GameForm({ item, onDone, onCancel, onDirtyChange }) {
   useCatalogUnsavedGuard(dirty)
   const set = (key, value) => setForm((old) => ({ ...old, [key]: value }))
   async function cancel() {
-    if (dirty && !confirm('Perubahan game belum disimpan. Batalkan?')) return
+    if (dirty && !await discardAdminChanges('Perubahan game belum disimpan. Batalkan?')) return
     await discardCatalogAssets(assets)
     markAssetsHandled()
     onCancel()
@@ -467,9 +454,9 @@ function VariantEditor({ productId, detail, onReload, section = 'variants' }) {
     const body = { key: id ? form.key : attributeKeyFromLabel(form.label, detail.inputFields?.map((entry) => entry.key)), label: form.label, scope, type: form.type, placeholder: form.placeholder || null, helpText: form.helpText || null, isRequired: Boolean(form.isRequired), isSensitive, maxLength: Number(form.maxLength || 200), options, sortOrder: Number(form.sortOrder || 0) }
     try { await cmsRequest(id ? `/catalog/products/${productId}/input-fields/${id}` : `/catalog/products/${productId}/input-fields`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) }); setFieldEditing(undefined); onReload() } catch (err) { throw err }
   }
-  async function disableVariant(item) { if (!confirm(`Nonaktifkan varian ${item.name}? Data penjualan lama tetap tersimpan.`)) return; try { await cmsRequest(`/catalog/products/${productId}/variants/${item.id}`, { method: 'DELETE' }); onReload() } catch (err) { setError(err.message) } }
-  async function deleteImage(item) { if (!confirm('Hapus gambar dari galeri produk ini?')) return; try { await cmsRequest(`/catalog/products/${productId}/images/${item.id}`, { method: 'DELETE' }); onReload() } catch (err) { setError(err.message) } }
-  async function deleteInputField(item) { if (!confirm(`Nonaktifkan informasi ${item.label}?`)) return; try { await cmsRequest(`/catalog/products/${productId}/input-fields/${item.id}`, { method: 'DELETE' }); onReload() } catch (err) { setError(err.message) } }
+  async function disableVariant(item) { if (!await confirmAdmin(`Nonaktifkan varian ${item.name}? Data penjualan lama tetap tersimpan.`)) return; try { await cmsRequest(`/catalog/products/${productId}/variants/${item.id}`, { method: 'DELETE' }); onReload() } catch (err) { setError(err.message) } }
+  async function deleteImage(item) { if (!await confirmAdmin('Hapus gambar dari galeri produk ini?')) return; try { await cmsRequest(`/catalog/products/${productId}/images/${item.id}`, { method: 'DELETE' }); onReload() } catch (err) { setError(err.message) } }
+  async function deleteInputField(item) { if (!await confirmAdmin(`Nonaktifkan informasi ${item.label}?`)) return; try { await cmsRequest(`/catalog/products/${productId}/input-fields/${item.id}`, { method: 'DELETE' }); onReload() } catch (err) { setError(err.message) } }
   const supportsInputSchema = detail.kind === 'GameItem' || detail.fulfillmentMethod === 'AUTO_ID' || detail.fulfillmentMethod === 'MANUAL_LOGIN'
   return <div className="admin-product-subresources"><ErrorBox error={error} />
     {section === 'variants' && <Panel title="Harga & Varian" subtitle="Kelola nominal, harga, dan ketersediaan produk." action={<Button tone="ghost" onClick={() => setEditing(null)}>+ Tambah Varian</Button>}>
@@ -609,8 +596,8 @@ function ProductEditor({ item, categories, games, onDone }) {
     finally {setReadinessLoading(false)}
   }
   useEffect(()=>{if(activeTab==='publishing') loadReadiness()},[activeTab,item?.id])
-  function navigateReadiness(tab) {
-    if(tab==='provider') { if(dirty && !window.confirm('Perubahan belum disimpan. Buka mapping supplier?')) return; window.location.hash='/provider-mapping'; return }
+  async function navigateReadiness(tab) {
+    if(tab==='provider') { if(dirty && !await discardAdminChanges('Perubahan belum disimpan. Buka mapping supplier?')) return; approveAdminNavigation(); window.location.hash='/provider-mapping'; return }
     setActiveTab(tab);setError('');setNotice('');setFieldErrors({})
   }
   const [assets, setAssets] = useState([])
@@ -640,7 +627,7 @@ function ProductEditor({ item, categories, games, onDone }) {
     setForm((old) => ({ ...old, categoryId: id, kind: category.kind })); setFieldErrors({})
   }
   async function cancel() {
-    if (dirty && !window.confirm('Perubahan produk belum disimpan. Yakin ingin kembali?')) return
+    if (dirty && !await discardAdminChanges('Perubahan produk belum disimpan. Yakin ingin kembali?')) return
     await discardCatalogAssets(assets)
     markAssetsHandled()
     onDone(null)
@@ -755,12 +742,16 @@ function CatalogPage() {
   const [editorDirty, setEditorDirty] = useState(false)
   const [schemaGame, setSchemaGame] = useState(null)
   const [error, setError] = useState('')
+  const [notice,setNotice]=useState('')
+  const [actionError,setActionError]=useState('')
+  const [actionBusy,setActionBusy]=useState(false)
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [kind, setKind] = useState('')
   const [status, setStatus] = useState('')
   async function load() {
+    setLoading(true);setError('');
     try {
       const [categories, games, products] = await Promise.all([
         cmsRequest('/catalog/categories'), cmsRequest('/catalog/games'), cmsRequest('/catalog/products'),
@@ -784,14 +775,18 @@ function CatalogPage() {
     return true
   })
   async function disable(type, item) {
-    if (!confirm(`Nonaktifkan ${item.name}? Data tetap tersimpan, tetapi tidak akan ditampilkan di toko.`)) return
-    try { await cmsRequest(`/catalog/${type}/${item.id}`, { method: 'DELETE' }); await load() }
-    catch (cause) { setError(cause.message) }
+    if(actionBusy)return
+    const linked=type==='categories'?data.products.filter(p=>p.categoryId===item.id):type==='games'?data.products.filter(p=>p.gameId===item.id):[]
+    const impact=type==='products' ? `Varian aktif: ${item.activeVariantCount ?? 'tidak tersedia'}.` : `Produk terkait: ${linked.length}. Produk aktif terkait: ${linked.filter(p=>p.isActive).length}.`
+    if (!await confirmAdmin(`Nonaktifkan ${item.name}?\n\n${impact}\n\nData dan riwayat transaksi tetap tersimpan. Penayangan produk terkait akan terpengaruh.`,{title:'Nonaktifkan '+item.name+'?',confirmLabel:'Nonaktifkan'})) return
+    setActionBusy(true);setActionError('');setNotice('')
+    try { await cmsRequest(`/catalog/${type}/${item.id}`, { method: 'DELETE' }); await load();setNotice('Data berhasil dinonaktifkan.') }
+    catch (cause) { setActionError(cause.message) } finally {setActionBusy(false)}
   }
   async function doneProduct(createdId) {
     const updated = await load()
     const found = typeof createdId === 'string' ? updated?.products.find((row) => row.id === createdId) : null
-    setEditor(found || undefined)
+    setEditor(found || undefined);setEditorDirty(false)
   }
   const openEditor = (item) => { setEditorDirty(false); setEditor(item) }
   const create = () => openEditor(null)
@@ -800,10 +795,10 @@ function CatalogPage() {
   if (tab === 'products' && editor !== undefined) return <ProductEditor key={editor?.id || 'new-product'} item={editor} categories={data.categories} games={data.games} onDone={doneProduct} />
   return <div className="admin-page catalog-ux">
     <PageHeader eyebrow="KATALOG TOKO" title="Katalog" description="Kelola produk, kategori, dan game di Zetruv."
-      action={<Button key={tab} onClick={create}>+ Tambah {tab === 'products' ? 'Produk' : tab === 'categories' ? 'Kategori' : 'Game'}</Button>} />
-    <ErrorBox error={error} />
+      action={<Button key={tab} disabled={loading || Boolean(error)} onClick={create}>+ Tambah {tab === 'products' ? 'Produk' : tab === 'categories' ? 'Kategori' : 'Game'}</Button>} />
+    <ErrorBox error={actionError} /><Notice message={notice}/>
     <div className="admin-tabs" role="tablist" aria-label="Jenis katalog">{tabs.map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={tab === value} className={tab === value ? 'is-active' : ''}
-      onClick={() => { setTab(value); setEditor(undefined); setQuery(''); setCategory(''); setKind(''); setStatus('') }}>{label}</button>)}</div>
+      onClick={async () => { if(tab===value)return; if(editor!==undefined && editorDirty && !await discardAdminChanges()) return; setTab(value); setEditor(undefined);setEditorDirty(false); setQuery(''); setCategory(''); setKind(''); setStatus('') }}>{label}</button>)}</div>
     <div className="catalog-toolbar"><label className="catalog-search"><Search size={17} /><input aria-label="Cari katalog" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tab === 'products' ? 'Cari nama produk atau game…' : tab === 'games' ? 'Cari game…' : 'Cari kategori…'} /></label>
       <div className="catalog-filter-row">{tab === 'products' && <>
         <select aria-label="Filter kategori" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Semua Kategori</option>{data.categories.map((value) => <option key={value.id} value={value.id}>{value.name}</option>)}</select>
@@ -812,7 +807,7 @@ function CatalogPage() {
       <select aria-label="Filter status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Semua Status</option><option value="active">Aktif</option><option value="inactive">Nonaktif</option>{tab !== 'categories' && <option value="featured">{tab === 'games' ? 'Game Populer' : 'Unggulan'}</option>}</select></div>
     </div>
     <Panel title={tab === 'products' ? 'Daftar Produk' : tab === 'categories' ? 'Daftar Kategori' : 'Daftar Game'} subtitle={`${filtered.length} dari ${current.length} ${tab === 'products' ? 'produk' : tab === 'categories' ? 'kategori' : 'game'}`}>
-      {loading ? <div className="admin-loading">Memuat katalog…</div> : filtered.length === 0 ? <Empty text="Tidak ada data yang cocok. Ubah pencarian atau filter untuk melihat data lain." /> : <div className="catalog-record-list">
+      <AdminListState loading={loading} error={error} onRetry={load} empty={filtered.length===0} title={current.length ? "Tidak ada hasil" : "Belum ada data"} description={current.length ? "Ubah pencarian atau filter." : "Tambahkan data pertama untuk memulai."}><div className="catalog-record-list">
         {filtered.map((item) => <article className="catalog-record" key={item.id}>
           <div className="catalog-record-thumb">{(tab === 'products' ? item.thumbnailUrl : tab === 'categories' ? item.iconUrl : item.imageUrl) ? <img src={tab === 'products' ? item.thumbnailUrl : tab === 'categories' ? item.iconUrl : item.imageUrl} alt="" /> : <Package size={22} />}</div>
           <div className="catalog-record-main"><strong>{item.name}</strong><p>{tab === 'products' ? `${PRODUCT_LABELS[item.kind] || item.kind} · ${item.categoryName || 'Tanpa kategori'}` : tab === 'categories' ? PRODUCT_LABELS[item.kind] || item.kind : item.publisher || 'Penerbit belum diisi'}</p>
@@ -821,14 +816,14 @@ function CatalogPage() {
           </div>
           <div className="catalog-record-actions">{tab === 'games' && <Button tone="ghost" onClick={() => setSchemaGame(item)}>Informasi Akun</Button>}
             <Button tone="ghost" onClick={() => openEditor(item)}>{tab === 'products' ? 'Kelola' : 'Ubah'}</Button>
-            <details className="catalog-more"><summary aria-label={`Opsi ${item.name}`}><MoreHorizontal size={19} /></summary><div>{item.isActive && <button type="button" onClick={(event) => { event.currentTarget.closest('details').open = false; disable(tab, item) }}>Nonaktifkan</button>}</div></details>
+            <details className="catalog-more"><summary aria-label={`Opsi ${item.name}`}><MoreHorizontal size={19} /></summary><div>{item.isActive && <button type="button" disabled={actionBusy} onClick={(event) => { event.currentTarget.closest('details').open = false; disable(tab, item) }}>Nonaktifkan</button>}</div></details>
           </div>
         </article>)}
-      </div>}
+      </div></AdminListState>
     </Panel>
-    {editor !== undefined && tab !== 'products' && <Modal title={`${editor ? 'Ubah' : 'Tambah'} ${tab === 'categories' ? 'Kategori' : 'Game'}`} onClose={() => { if (editorDirty && !confirm('Perubahan belum disimpan. Tutup editor?')) return; setEditor(undefined) }}>
-      {tab === 'games' ? <GameForm key={editor?.id || 'new-game'} item={editor} onDirtyChange={setEditorDirty} onCancel={() => setEditor(undefined)} onDone={() => { setEditor(undefined); load() }} />
-        : <CategoryForm key={editor?.id || 'new-category'} item={editor} hasProducts={Boolean(editor && data.products.some((product) => product.categoryId === editor.id))} onDirtyChange={setEditorDirty} onCancel={() => setEditor(undefined)} onDone={() => { setEditor(undefined); load() }} />}
+    {editor !== undefined && tab !== 'products' && <Modal title={`${editor ? 'Ubah' : 'Tambah'} ${tab === 'categories' ? 'Kategori' : 'Game'}`} onClose={async () => { if (editorDirty && !await discardAdminChanges('Perubahan belum disimpan. Tutup editor?')) return; setEditor(undefined);setEditorDirty(false) }}>
+      {tab === 'games' ? <GameForm key={editor?.id || 'new-game'} item={editor} onDirtyChange={setEditorDirty} onCancel={() => {setEditor(undefined);setEditorDirty(false)}} onDone={() => { setEditor(undefined);setEditorDirty(false); load() }} />
+        : <CategoryForm key={editor?.id || 'new-category'} item={editor} hasProducts={Boolean(editor && data.products.some((product) => product.categoryId === editor.id))} onDirtyChange={setEditorDirty} onCancel={() => {setEditor(undefined);setEditorDirty(false)}} onDone={() => { setEditor(undefined);setEditorDirty(false); load() }} />}
     </Modal>}
   </div>
 }
@@ -844,7 +839,7 @@ function PromotionsPage({ flashSaleOnly = false }) {
   const [promotions, setPromotions] = useState([]); const [variants, setVariants] = useState([]); const [editing, setEditing] = useState(undefined); const [error, setError] = useState('')
   async function load() { try { const [promo, products] = await Promise.all([cmsRequest('/promotions'), cmsRequest('/catalog/products')]); setPromotions(promo); const details = await Promise.all(products.map((product) => cmsRequest(`/catalog/products/${product.id}`))); setVariants(details.flatMap((product) => (product.variants || []).map((variant) => ({ value: variant.id, label: `${product.name} · ${variant.name} · ${money(variant.price)}` })))); } catch (err) { setError(err.message) } }
   useEffect(() => { load() }, [])
-  async function disable(item) { if (!confirm(`Disable ${item.name}?`)) return; await cmsRequest(`/promotions/${item.id}`, { method: 'DELETE' }); load() }
+  async function disable(item) { if (!await confirmAdmin(`Disable ${item.name}?`)) return; await cmsRequest(`/promotions/${item.id}`, { method: 'DELETE' }); load() }
   const visiblePromotions = flashSaleOnly ? promotions.filter((item) => item.isFlashSale) : promotions
   return <div className="admin-page">
     <PageHeader eyebrow="TOKO" title={flashSaleOnly ? 'Flash Sale' : 'Promosi'} description={flashSaleOnly ? 'Atur promo kilat yang tampil di toko.' : 'Kelola promosi dan jadwal potongan harga.'} action={<Button onClick={() => setEditing(null)}>+ {flashSaleOnly ? 'Buat Flash Sale' : 'Buat Promosi'}</Button>} />
@@ -860,12 +855,12 @@ function PromotionsPage({ flashSaleOnly = false }) {
 }
 
 function ArticleCategoryForm({ item, onDone }) { const [form, setForm] = useState(item || { name: '', slug: '', isActive: true, sortOrder: 0 }); const [error, setError] = useState(''); async function save(e) { e.preventDefault(); try { await cmsRequest(item ? `/articles/categories/${item.id}` : '/articles/categories', { method: item ? 'PUT' : 'POST', body: JSON.stringify({ name: form.name, slug: form.slug || slugify(form.name), isActive: form.isActive, sortOrder: Number(form.sortOrder || 0) }) }); onDone() } catch (err) { setError(err.message) } } return <AdminForm className="admin-form-grid" onSubmit={save}><ErrorBox error={error} /><Field label="Name" rule={{required:true,maxLength:120}}><TextInput value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field><Field label="Slug" rule={{maxLength:160}}><TextInput value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder={slugify(form.name)} /></Field><Field label="Sort order" rule={{number:true,integer:true,min:0,max:2147483647}}><TextInput type="number" value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: e.target.value })} /></Field><Field label="Status"><Toggle checked={form.isActive} onChange={(v) => setForm({ ...form, isActive: v })} label="Active" /></Field><div className="admin-form-actions"><Button tone="ghost" onClick={onDone}>Cancel</Button><button className="admin-button admin-button--primary">Save category</button></div></AdminForm> }
-function ArticleForm({ item, categories, onDone }) { const [form, setForm] = useState(item ? { ...item, publishedAt: toInputDate(item.publishedAt) } : { categoryId: categories[0]?.id || '', title: '', slug: '', excerpt: '', content: '', thumbnailUrl: '', authorName: '', isPublished: false, isFeatured: false, publishedAt: '' }); const [error, setError] = useState(''); const [assets,setAssets]=useState([]); const [mediaReady,setMediaReady]=useState(false); const markHandled=useCatalogAssetCleanup(assets); const set = (key, value) => setForm((old) => ({ ...old, [key]: value })); async function save(e) { e.preventDefault(); if(!mediaReady || !form.thumbnailUrl){setError('Unggah thumbnail yang valid sebelum menyimpan.');return} try { await cmsRequest(item ? `/articles/${item.id}` : '/articles', { method: item ? 'PUT' : 'POST', body: JSON.stringify({ categoryId: form.categoryId, title: form.title, slug: form.slug || slugify(form.title), excerpt: form.excerpt, content: form.content, thumbnailUrl: form.thumbnailUrl, authorName: form.authorName || null, isPublished: form.isPublished, isFeatured: form.isFeatured, publishedAt: form.isPublished ? toIso(form.publishedAt || new Date()) : form.publishedAt ? toIso(form.publishedAt) : null }) }); await discardCatalogAssets(assets,form.thumbnailUrl);markHandled();onDone() } catch (err) { setError(err.message) } } return <AdminForm className="admin-form-grid" onSubmit={save}><ErrorBox error={error} /><Field label="Title" rule={{required:true,maxLength:220}} wide><TextInput value={form.title} onChange={(e) => set('title', e.target.value)} required /></Field><Field label="Slug" rule={{maxLength:240}}><TextInput value={form.slug} onChange={(e) => set('slug', e.target.value)} placeholder={slugify(form.title)} /></Field><Field label="Category"><Select value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)} options={categories.map((category) => ({ value: category.id, label: category.name }))} /></Field><Field label="Author" rule={{maxLength:120}}><TextInput value={form.authorName || ''} onChange={(e) => set('authorName', e.target.value)} /></Field><Field label="Published at"><TextInput type="datetime-local" value={form.publishedAt || ''} onChange={(e) => set('publishedAt', e.target.value)} /></Field><div className="admin-field-wide"><CatalogImageField title="Thumbnail Artikel" profile="article" value={form.thumbnailUrl} onChange={url=>set('thumbnailUrl',url)} onValidityChange={setMediaReady} onUploaded={asset=>setAssets(old=>[...old,asset])}/><details><summary>URL gambar lama / eksternal</summary><TextInput value={form.thumbnailUrl} onChange={e=>set('thumbnailUrl',e.target.value)} /></details></div><Field label="Excerpt" rule={{required:true,maxLength:600}} wide><TextArea value={form.excerpt} onChange={(e) => set('excerpt', e.target.value)} required /></Field><Field label="Content" rule={{required:true}} wide><TextArea rows={14} value={form.content} onChange={(e) => set('content', e.target.value)} required /></Field><Field label="Publishing"><Toggle checked={form.isPublished} onChange={(v) => set('isPublished', v)} label="Published" /></Field><Field label="Homepage"><Toggle checked={form.isFeatured} onChange={(v) => set('isFeatured', v)} label="Featured" /></Field><div className="admin-form-actions"><Button tone="ghost" onClick={onDone}>Cancel</Button><button className="admin-button admin-button--primary">Save article</button></div></AdminForm> }
+function ArticleForm({ item, categories, onDone }) { const [form, setForm] = useState(item ? { ...item, publishedAt: toInputDate(item.publishedAt) } : { categoryId: categories[0]?.id || '', title: '', slug: '', excerpt: '', content: '', thumbnailUrl: '', authorName: '', isPublished: false, isFeatured: false, publishedAt: '' }); const [error, setError] = useState(''); const [assets,setAssets]=useState([]); const [mediaReady,setMediaReady]=useState(false); const markHandled=useCatalogAssetCleanup(assets); const set = (key, value) => setForm((old) => ({ ...old, [key]: value })); async function save(e) { e.preventDefault(); if(!mediaReady || !form.thumbnailUrl){setError('Unggah thumbnail yang valid sebelum menyimpan.');return} try { await cmsRequest(item ? `/articles/${item.id}` : '/articles', { method: item ? 'PUT' : 'POST', body: JSON.stringify({ categoryId: form.categoryId, title: form.title, slug: form.slug || slugify(form.title), excerpt: form.excerpt, content: form.content, thumbnailUrl: form.thumbnailUrl, authorName: form.authorName || null, isPublished: form.isPublished, isFeatured: form.isFeatured, publishedAt: form.isPublished ? toIso(form.publishedAt || new Date()) : form.publishedAt ? toIso(form.publishedAt) : null }) }); await discardCatalogAssets(assets,form.thumbnailUrl);markHandled();onDone() } catch (err) { setError(err.message) } } return <AdminForm className="admin-form-grid" onSubmit={save}><ErrorBox error={error} /><Field label="Title" rule={{required:true,maxLength:220}} wide><TextInput value={form.title} onChange={(e) => set('title', e.target.value)} required /></Field><Field label="Slug" rule={{maxLength:240}}><TextInput value={form.slug} onChange={(e) => set('slug', e.target.value)} placeholder={slugify(form.title)} /></Field><Field label="Category"><Select value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)} options={categories.map((category) => ({ value: category.id, label: category.name }))} /></Field><Field label="Author" rule={{maxLength:120}}><TextInput value={form.authorName || ''} onChange={(e) => set('authorName', e.target.value)} /></Field><Field label="Terbit (WIB)"><TextInput type="datetime-local" value={form.publishedAt || ''} onChange={(e) => set('publishedAt', e.target.value)} /></Field><div className="admin-field-wide"><CatalogImageField title="Thumbnail Artikel" profile="article" value={form.thumbnailUrl} onChange={url=>set('thumbnailUrl',url)} onValidityChange={setMediaReady} onUploaded={asset=>setAssets(old=>[...old,asset])}/><details><summary>URL gambar lama / eksternal</summary><TextInput value={form.thumbnailUrl} onChange={e=>set('thumbnailUrl',e.target.value)} /></details></div><Field label="Excerpt" rule={{required:true,maxLength:600}} wide><TextArea value={form.excerpt} onChange={(e) => set('excerpt', e.target.value)} required /></Field><Field label="Content" rule={{required:true}} wide><TextArea rows={14} value={form.content} onChange={(e) => set('content', e.target.value)} required /></Field><Field label="Publishing"><Toggle checked={form.isPublished} onChange={(v) => set('isPublished', v)} label="Published" /></Field><Field label="Homepage"><Toggle checked={form.isFeatured} onChange={(v) => set('isFeatured', v)} label="Featured" /></Field><div className="admin-form-actions"><Button tone="ghost" onClick={onDone}>Cancel</Button><button className="admin-button admin-button--primary">Save article</button></div></AdminForm> }
 
 function ArticlesPage() {
   const [tab, setTab] = useState('articles'); const [articles, setArticles] = useState([]); const [categories, setCategories] = useState([]); const [editing, setEditing] = useState(undefined); const [error, setError] = useState('')
   async function load() { try { const [a, c] = await Promise.all([cmsRequest('/articles'), cmsRequest('/articles/categories')]); setArticles(a); setCategories(c) } catch (err) { setError(err.message) } } useEffect(() => { load() }, [])
-  async function remove(item) { if (!confirm(`${tab === 'articles' ? 'Delete' : 'Disable'} ${item.title || item.name}?`)) return; await cmsRequest(tab === 'articles' ? `/articles/${item.id}` : `/articles/categories/${item.id}`, { method: 'DELETE' }); load() }
+  async function remove(item) { if (!await confirmAdmin(`${tab === 'articles' ? 'Delete' : 'Disable'} ${item.title || item.name}?`)) return; await cmsRequest(tab === 'articles' ? `/articles/${item.id}` : `/articles/categories/${item.id}`, { method: 'DELETE' }); load() }
   return <div className="admin-page"><PageHeader eyebrow="EDITORIAL" title="Articles" description="Draft, schedule, publish, feature, and organize editorial content." action={<Button onClick={() => setEditing(null)}>+ New {tab === 'articles' ? 'article' : 'category'}</Button>} /><ErrorBox error={error} /><div className="admin-tabs"><button className={tab === 'articles' ? 'is-active' : ''} onClick={() => { setTab('articles'); setEditing(undefined) }} type="button">articles</button><button className={tab === 'categories' ? 'is-active' : ''} onClick={() => { setTab('categories'); setEditing(undefined) }} type="button">categories</button></div>{tab === 'articles' ? <Panel title="Editorial library" subtitle={`${articles.length} articles`}><div className="admin-table-wrap"><table><thead><tr><th>Article</th><th>Category</th><th>Publishing</th><th>Updated</th><th /></tr></thead><tbody>{articles.map((item) => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.slug}</small></td><td>{item.categoryName}</td><td><Pill value={item.isPublished ? item.isFeatured ? 'Featured' : 'Published' : 'Draft'} /></td><td>{date(item.updatedAt)}</td><td><div className="admin-row-actions"><Button tone="ghost" onClick={async () => setEditing(await cmsRequest(`/articles/${item.id}`))}>Edit</Button><Button tone="danger" onClick={() => remove(item)}>Delete</Button></div></td></tr>)}</tbody></table></div></Panel> : <Panel title="Article categories" subtitle="Public article taxonomy"><div className="admin-card-list">{categories.map((item) => <article className="admin-row-card" key={item.id}><div className="admin-promo-icon">#</div><div className="admin-row-card-copy"><div><strong>{item.name}</strong><Pill value={item.isActive ? 'Active' : 'Inactive'} /></div><p>{item.articleCount} articles</p><small>{item.slug}</small></div><div className="admin-row-actions"><Button tone="ghost" onClick={() => setEditing(item)}>Edit</Button><Button tone="danger" onClick={() => remove(item)}>Disable</Button></div></article>)}</div></Panel>}{editing !== undefined && <Modal title={`${editing ? 'Edit' : 'Create'} ${tab === 'articles' ? 'article' : 'category'}`} onClose={() => setEditing(undefined)} wide={tab === 'articles'}>{tab === 'articles' ? <ArticleForm item={editing} categories={categories} onDone={() => { setEditing(undefined); load() }} /> : <ArticleCategoryForm item={editing} onDone={() => { setEditing(undefined); load() }} />}</Modal>}</div>
 }
 
@@ -896,9 +891,9 @@ function SitePage() {
     <ErrorBox error={error} /><Notice message={notice} />
     {data.settings && <SiteSettingsForm item={data.settings} onSave={updateSettings} />}
     <div className="admin-settings-grid">
-      <CollectionEditor title="Footer links" items={data.footer} fields={footerFields} onCreate={(body) => mutate('/site/footer-links', 'POST', body)} onUpdate={(id, body) => mutate(`/site/footer-links/${id}`, 'PUT', body)} onDelete={(item) => confirm(`Delete ${item.label}?`) && mutate(`/site/footer-links/${item.id}`, 'DELETE')} />
-      <CollectionEditor title="Social links" items={data.socials} fields={socialFields} onCreate={(body) => mutate('/site/social-links', 'POST', body)} onUpdate={(id, body) => mutate(`/site/social-links/${id}`, 'PUT', body)} onDelete={(item) => confirm(`Delete ${item.platform}?`) && mutate(`/site/social-links/${item.id}`, 'DELETE')} />
-      <CollectionEditor title="Payment methods" items={data.payments} fields={paymentFields} onCreate={(body) => mutate('/site/payment-methods', 'POST', body)} onUpdate={(id, body) => mutate(`/site/payment-methods/${id}`, 'PUT', body)} onDelete={(item) => confirm(`Delete ${item.name}?`) && mutate(`/site/payment-methods/${item.id}`, 'DELETE')} />
+      <CollectionEditor title="Footer links" items={data.footer} fields={footerFields} onCreate={(body) => mutate('/site/footer-links', 'POST', body)} onUpdate={(id, body) => mutate(`/site/footer-links/${id}`, 'PUT', body)} onDelete={async (item) => (await confirmAdmin(`Delete ${item.label}?`)) && mutate(`/site/footer-links/${item.id}`, 'DELETE')} />
+      <CollectionEditor title="Social links" items={data.socials} fields={socialFields} onCreate={(body) => mutate('/site/social-links', 'POST', body)} onUpdate={(id, body) => mutate(`/site/social-links/${id}`, 'PUT', body)} onDelete={async (item) => (await confirmAdmin(`Delete ${item.platform}?`)) && mutate(`/site/social-links/${item.id}`, 'DELETE')} />
+      <CollectionEditor title="Payment methods" items={data.payments} fields={paymentFields} onCreate={(body) => mutate('/site/payment-methods', 'POST', body)} onUpdate={(id, body) => mutate(`/site/payment-methods/${id}`, 'PUT', body)} onDelete={async (item) => (await confirmAdmin(`Delete ${item.name}?`)) && mutate(`/site/payment-methods/${item.id}`, 'DELETE')} />
     </div>
     <Panel title="Pengaturan Lanjutan" subtitle="Untuk admin yang mengelola integrasi teknis">
       <a href="#/provider-mapping" className="admin-settings-advanced"><Settings size={20} aria-hidden="true" /><span><strong>Integrasi Penyedia</strong><small>Atur hubungan produk dan penyedia layanan</small></span><ArrowRight size={18} aria-hidden="true" /></a>
@@ -907,8 +902,19 @@ function SitePage() {
 }
 function SiteSettingsForm({ item, onSave }) { const [form, setForm] = useState({ logoUrl: item.logoUrl || '', brandDescription: item.brandDescription || '', copyrightText: item.copyrightText || '', contactTeamLabel: item.contactTeamLabel || '', contactTeamUrl: item.contactTeamUrl || '', gameItemSupportPhone: item.gameItemSupportPhone || '' }); const [assets,setAssets]=useState([]); const [mediaReady,setMediaReady]=useState(!item.logoUrl); const [error,setError]=useState(''); const markHandled=useCatalogAssetCleanup(assets); return <Panel title="Brand & contact" subtitle="Global settings used by site/footer responses"><AdminForm className="admin-form-grid" onSubmit={async (e) => { e.preventDefault(); if(!mediaReady){setError('Selesaikan upload logo terlebih dahulu.');return} try{await onSave({ ...form, logoUrl: form.logoUrl || null, contactTeamUrl: form.contactTeamUrl || null });await discardCatalogAssets(assets,form.logoUrl);setAssets([]);setError('')}catch(e){setError(e.message)} }}><ErrorBox error={error}/><div className="admin-field-wide"><CatalogImageField title="Logo Zetruv" profile="brand" optional value={form.logoUrl} onChange={url=>setForm(old=>({...old,logoUrl:url}))} onValidityChange={setMediaReady} onUploaded={asset=>setAssets(old=>[...old,asset])}/><details><summary>URL SVG / logo lama</summary><TextInput value={form.logoUrl} onChange={e=>setForm(old=>({...old,logoUrl:e.target.value}))}/></details></div><Field label="Brand description" rule={{required:true,maxLength:1000}} wide><TextArea value={form.brandDescription} onChange={(e) => setForm({ ...form, brandDescription: e.target.value })} required /></Field><Field label="Copyright" rule={{required:true,maxLength:250}}><TextInput value={form.copyrightText} onChange={(e) => setForm({ ...form, copyrightText: e.target.value })} required /></Field><Field label="Contact CTA label" rule={{required:true,maxLength:80}}><TextInput value={form.contactTeamLabel} onChange={(e) => setForm({ ...form, contactTeamLabel: e.target.value })} required /></Field><Field label="Contact CTA URL" rule={{maxLength:500}} wide><TextInput value={form.contactTeamUrl} onChange={(e) => setForm({ ...form, contactTeamUrl: e.target.value })} /></Field><Field label="WhatsApp Admin Item Game" rule={{maxLength:16,pattern:"^\\+[1-9][0-9]{7,14}$",patternMessage:"Gunakan format internasional, contoh +6281234567890."}} hint="Gunakan format +62. Nomor tampil di pesanan Item Game setelah pembayaran terverifikasi." wide><TextInput type="tel" maxLength={16} placeholder="+6281234567890" value={form.gameItemSupportPhone} onChange={(e) => setForm({ ...form, gameItemSupportPhone: e.target.value })} /></Field><div className="admin-form-actions"><button className="admin-button admin-button--primary">Save site settings</button></div></AdminForm></Panel> }
 
-export default function AdminApp() {
-  const [session, setSession] = useState(getAdminSession)
-  if (!session) return <Login onLogin={setSession} />
-  return <Shell session={session} onLogout={() => { logoutAdmin(); setSession(null) }} />
+function AdminSessionApp() {
+  const [session,setSession]=useState(getAdminSession)
+  const [expired,setExpired]=useState(false)
+  useEffect(()=>{
+    const onExpired=()=>setExpired(true)
+    window.addEventListener('zetruv:admin-session-expired',onExpired)
+    return ()=>window.removeEventListener('zetruv:admin-session-expired',onExpired)
+  },[])
+  async function logout(){
+    if(hasAdminDirty()&&!await discardAdminChanges())return
+    logoutAdmin();setSession(null);setExpired(false)
+  }
+  if(!session)return <Login onLogin={value=>{setSession(value);setExpired(false)}}/>
+  return <><div inert={expired?true:undefined}><Shell session={session} onLogout={logout}/></div>{expired&&<div className="admin-reauth-overlay" role="dialog" aria-modal="true" aria-label="Masuk kembali"><Login reauth onLogin={value=>{setSession(value);setExpired(false)}}/></div>}</>
 }
+export default function AdminApp(){return <AdminInteraction><AdminSessionApp/></AdminInteraction>}

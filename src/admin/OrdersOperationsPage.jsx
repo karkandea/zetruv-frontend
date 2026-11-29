@@ -1,3 +1,4 @@
+import { confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation } from './AdminInteraction'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle, AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, ChevronDown,
@@ -150,7 +151,7 @@ function DetailPage({ id, detail, loading, busy, error, notice, onBack, onReconc
           {item.fulfillmentReference && <p className="ops-item-note">Referensi proses: {item.fulfillmentReference}</p>}
           {item.fulfillmentMessage && <p className="ops-item-note">Catatan: {item.fulfillmentMessage}</p>}
           {item.hasManualLoginCredentials && <p className="ops-item-note">Informasi login tersimpan secara terenkripsi dan tidak ditampilkan di sini.</p>}
-          {detail.paymentStatus === 'Paid' && item.productKind === 'GameVoucher' && ['Processing', 'Failed'].includes(item.fulfillmentStatus) && <button className="ops-secondary" type="button" disabled={busy} onClick={() => { if (window.confirm('Lanjutkan alokasi kode untuk item ini? Pastikan pembayaran berhasil dan tidak ada proses lain yang sedang berjalan.')) onVoucherRetry(item) }}>Periksa Alokasi Kode</button>}
+          {detail.paymentStatus === 'Paid' && item.productKind === 'GameVoucher' && ['Processing', 'Failed'].includes(item.fulfillmentStatus) && <button className="ops-secondary" type="button" disabled={busy} onClick={async () => { if (await confirmAdmin('Lanjutkan alokasi kode untuk item ini? Pastikan pembayaran berhasil dan tidak ada proses lain yang sedang berjalan.')) onVoucherRetry(item) }}>Periksa Alokasi Kode</button>}
           <FulfillmentControls key={`${item.id}:${item.fulfillmentStatus}`} item={item} paid={detail.paymentStatus === 'Paid'} busy={busy} onSave={(form) => onFulfillment(item, form)} />
         </article>)}
       </Card>

@@ -1,3 +1,4 @@
+import { confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation } from './AdminInteraction'
 import { AdminForm, AdminField } from './AdminForm'
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, MoreHorizontal, Plus } from 'lucide-react'
@@ -20,7 +21,8 @@ function DefinitionForm({ item, onSave, onCancel, busy, usedKeys = [] }) {
   const set = (key, value) => setForm((old) => ({ ...old, [key]: value }))
   const choice = isChoiceType(form.type)
   const dirty = Boolean(item) ? form.label !== item.label || form.type !== item.type || form.isRequired !== item.isRequired || form.showOnCard !== item.showOnCard || form.isActive !== item.isActive || form.optionsText !== (item.options || []).join('\n') : Boolean(form.label)
-  function close() { if (!dirty || window.confirm('Perubahan informasi akun belum disimpan. Batalkan?')) onCancel() }
+  useAdminDirty(dirty)
+  async function close() { if (!dirty || await discardAdminChanges('Perubahan informasi akun belum disimpan. Batalkan?')) onCancel() }
   return <AdminForm className="catalog-info-form" onSubmit={(event) => {
     event.preventDefault()
     return onSave(accountDefinitionPayload({ ...form, key: item?.key || attributeKeyFromLabel(form.label, usedKeys) }))
@@ -83,7 +85,7 @@ export function GameAccountSchemaEditor({ game, onBack }) {
   }
   async function deactivate(item) {
     if (orderChanged) { setError('Simpan perubahan urutan terlebih dahulu sebelum menonaktifkan informasi.'); return }
-    if (!window.confirm(`Nonaktifkan ${item.label}? Informasi tidak lagi ditampilkan, tetapi data akun lama tetap tersimpan.`)) return
+    if (!await confirmAdmin(`Nonaktifkan ${item.label}? Informasi tidak lagi ditampilkan, tetapi data akun lama tetap tersimpan.`)) return
     setError(''); setNotice('')
     try {
       await cmsRequest(`${schemaPath(game.id)}/${item.id}`, { method: 'DELETE' })
@@ -92,14 +94,9 @@ export function GameAccountSchemaEditor({ game, onBack }) {
     } catch (err) { setError(err.message) }
   }
   const orderChanged = definitions.map((item) => item.id).join('|') !== savedOrder.join('|')
-  useEffect(() => {
-    if (!orderChanged) return undefined
-    const beforeUnload = (event) => event.preventDefault()
-    window.addEventListener('beforeunload', beforeUnload)
-    return () => window.removeEventListener('beforeunload', beforeUnload)
-  }, [orderChanged])
-  function back() {
-    if ((orderChanged || editing !== undefined) && !window.confirm('Ada perubahan yang belum disimpan. Kembali ke Katalog?')) return
+  useAdminDirty(orderChanged)
+  async function back() {
+    if ((orderChanged || editing !== undefined) && !await discardAdminChanges('Ada perubahan yang belum disimpan. Kembali ke Katalog?')) return
     onBack?.()
   }
   function move(from, to) {

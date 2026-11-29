@@ -1,3 +1,4 @@
+import { confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation } from './AdminInteraction'
 import { useEffect, useMemo, useState } from 'react'
 import { cmsRequest } from './api'
 import './game-voucher-inventory.css'
@@ -59,7 +60,7 @@ export default function GameVoucherInventory({ productId, variant, onStockChange
   }
 
   async function revoke(item) {
-    if (!window.confirm('Revoke this unassigned code? The raw code cannot be restored after revocation.')) return
+    if (!await confirmAdmin('Revoke this unassigned code? The raw code cannot be restored after revocation.')) return
     setBusy(true); setError(''); setNotice('')
     try {
       await cmsRequest(`${path}/${item.id}`, { method: 'DELETE' })

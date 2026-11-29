@@ -47,7 +47,10 @@ export function logoutAdmin() {
 
 export async function cmsRequest(path, options = {}) {
   const session = getAdminSession()
-  if (!session) throw new Error('Sesi login berakhir. Masuk kembali untuk melanjutkan.')
+  if (!session) {
+    window.dispatchEvent(new Event('zetruv:admin-session-expired'))
+    throw new Error('Sesi login berakhir. Masuk kembali untuk melanjutkan.')
+  }
 
   try {
     return await apiRequest(`/cms${path}`, {
@@ -58,8 +61,9 @@ export async function cmsRequest(path, options = {}) {
       },
     })
   } catch (error) {
-    if (error?.status === 401) {
+    if (error?.status === 401 && (!getAdminSession() || getAdminSession()?.accessToken === session.accessToken)) {
       logoutAdmin()
+      window.dispatchEvent(new Event('zetruv:admin-session-expired'))
     }
     throw asAdminError(error)
   }
