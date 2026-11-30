@@ -8,7 +8,7 @@ import { apiRequest } from '../api/httpClient'
 import AuthModal from '../components/AuthModal'
 import { readCustomerSession, setCustomerSession } from '../services/customerCartSync'
 import {
-  addPhysicalCartItem, clearPhysicalCart, getPhysicalCartItemCount,
+  clearPhysicalCart, getPhysicalCartItemCount,
   getPhysicalCartSubtotal, readPhysicalCart as readPhysicalCartItems,
   removePhysicalCartItem, subscribePhysicalCart,
   updatePhysicalCartQuantity, writePhysicalCart as writePhysicalCartItems,
@@ -445,18 +445,13 @@ export function PhysicalCartPage() {
   const copy = useStorefrontCopy()
   const [items, setItems] = useState(() => readPhysicalCart())
   const [authMode, setAuthMode] = useState(null)
-  const [cartError, setCartError] = useState('')
-
   useEffect(() => subscribePhysicalCart(() => setItems(readPhysicalCart())), [])
   const subtotal = getPhysicalCartSubtotal(items)
   const itemCount = getPhysicalCartItemCount(items)
   const hasLegacyItems = items.some(item => item.needsReadd)
 
   const continueCheckout = () => {
-    if (hasLegacyItems) {
-      setCartError('Ada item lama yang belum terhubung ke SKU katalog. Hapus item tersebut lalu tambahkan ulang dari halaman merchandise.')
-      return
-    }
+    if (hasLegacyItems) return
     if (!items.length) return
     if (readCustomerSession()) {
       window.location.href = '/checkout?flow=physical'
@@ -471,7 +466,6 @@ export function PhysicalCartPage() {
 
   function removeItem(item) {
     removePhysicalCartItem(item.variantId || item.legacyKey)
-    setCartError('')
   }
 
   return <div className="physical-shell">
@@ -528,7 +522,7 @@ export function PhysicalCartPage() {
             <div><span>{copy.shipping2}</span><span>{copy.calculatedAtCheckout}</span></div>
             <hr />
             <div className="physical-cart-summary__total"><strong>{copy.estimatedTotal2}</strong><b>{rupiah(subtotal)}</b></div>
-            {cartError && <p role="alert" className="physical-cart-error">{cartError}</p>}
+            {hasLegacyItems && <p role="alert" className="physical-cart-error">Ada item lama yang belum terhubung ke SKU katalog. Hapus item tersebut lalu tambahkan ulang dari halaman merchandise.</p>}
             <PhysicalButton onClick={continueCheckout} disabled={hasLegacyItems || !items.length}>
               {readCustomerSession() ? 'Lanjut ke checkout' : copy.logInToCheckOut}
             </PhysicalButton>
@@ -616,6 +610,13 @@ export function PhysicalCheckoutPage() {
       setSelectedQuoteId('')
       setQuoteState(hasLegacyItems ? 'invalid-cart' : 'idle')
       setQuoteError('')
+      return
+    }
+    if (selected.fullAddress.length > 250) {
+      setQuoteState('error')
+      setQuoteError('Alamat terlalu panjang. Edit alamat dan ringkas detail jalan sebelum menghitung ongkir.')
+      setRates([])
+      setSelectedQuoteId('')
       return
     }
     const controller = new AbortController()
