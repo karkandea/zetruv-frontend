@@ -13,8 +13,15 @@ import {
   removePhysicalCartItem, subscribePhysicalCart,
   updatePhysicalCartQuantity, writePhysicalCart as writePhysicalCartItems,
 } from '../services/physicalCartService'
-import { getCheckoutPaymentOptions, createVerifiedCheckoutOrder, startOrderPayment } from '../services/checkoutGatewayService'
-import { storePaymentContext } from '../services/paymentSession'
+import {
+  getCheckoutPaymentOptions, createVerifiedCheckoutOrder, recoverVerifiedCheckoutOrder, startOrderPayment,
+} from '../services/checkoutGatewayService'
+import {
+  storePaymentContext, isMidtransMethod, midtransPaymentLink,
+} from '../services/paymentSession'
+import {
+  readPhysicalCheckoutAttempt, preservePhysicalCheckoutAttempt, clearPhysicalCheckoutAttempt,
+} from '../services/physicalCheckoutAttempt'
 import PaymentPage from './PaymentPage'
 import { isFavorite, toggleFavorite, subscribeFavorites } from '../services/favoritesService'
 import { searchAssets } from '../data/searchAssets'
@@ -556,9 +563,12 @@ export function PhysicalCheckoutPage() {
   const [selectedQuoteId, setSelectedQuoteId] = useState('')
   const [paymentOptions, setPaymentOptions] = useState([])
   const [paymentState, setPaymentState] = useState('loading')
+  const [isSandbox, setIsSandbox] = useState(false)
   const [selectedPaymentCode, setSelectedPaymentCode] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [pendingAttempt, setPendingAttempt] = useState(() => readPhysicalCheckoutAttempt())
+  const [recovering, setRecovering] = useState(false)
   const idempotencyRef = useRef({ fingerprint: '', key: '' })
 
   useEffect(() => subscribePhysicalCart(() => setItems(readPhysicalCart())), [])
@@ -592,10 +602,12 @@ export function PhysicalCheckoutPage() {
     getCheckoutPaymentOptions().then(data => {
       if (!active) return
       const methods = (data.availableMethods || []).filter(method => method?.code && method?.name)
-      setPaymentOptions(methods)
+      const canPay = Boolean(data.canAcceptLivePayments && methods.length)
+      setIsSandbox(Boolean(data.isSandbox))
+      setPaymentOptions(canPay ? methods : [])
       const preferred = methods.find(method => /QRIS/i.test(method.code)) || methods[0]
-      setSelectedPaymentCode(preferred?.code || '')
-      setPaymentState(methods.length ? 'ready' : 'unavailable')
+      setSelectedPaymentCode(canPay ? preferred?.code || '' : '')
+      setPaymentState(canPay ? 'ready' : 'unavailable')
     }).catch(failure => {
       if (!active) return
       setPaymentState('error')
@@ -658,6 +670,40 @@ export function PhysicalCheckoutPage() {
     return () => controller.abort()
   }, [session?.accessToken, selectedId, addresses, itemsSignature, hasLegacyItems])
 
+  async function recoverPendingOrder(attempt = pendingAttempt) {
+    if (!attempt || !session?.accessToken || recovering) return
+    setRecovering(true)
+    setError('')
+    try {
+      const order = await recoverVerifiedCheckoutOrder(session.accessToken, attempt.key)
+      if (!order) {
+        clearPhysicalCheckoutAttempt()
+        setPendingAttempt(null)
+        setError('Tidak ada pesanan yang dibuat dari percobaan sebelumnya. Silakan lanjutkan checkout.')
+        return
+      }
+      storePaymentContext(order, attempt.methodCode)
+      clearPhysicalCheckoutAttempt()
+      setPendingAttempt(null)
+      clearPhysicalCart()
+      window.location.assign('/payment?flow=physical')
+    } catch (failure) {
+      if (failure.status === 404) {
+        clearPhysicalCheckoutAttempt()
+        setPendingAttempt(null)
+        setError('Tidak ada pesanan sebelumnya. Kamu bisa mencoba checkout lagi.')
+      } else {
+        setError('Pemulihan pesanan belum berhasil. Coba pulihkan lagi sebelum membuat pesanan baru.')
+      }
+    } finally {
+      setRecovering(false)
+    }
+  }
+
+  useEffect(() => {
+    if (pendingAttempt && session?.accessToken) void recoverPendingOrder(pendingAttempt)
+  }, [session?.accessToken])
+
   async function submitCheckout() {
     setError('')
     if (!session?.accessToken || !selected) { setError('Masuk dan pilih alamat pengiriman terlebih dahulu.'); return }
@@ -670,7 +716,14 @@ export function PhysicalCheckoutPage() {
       setError('Tarif ongkir sudah kedaluwarsa. Tunggu tarif baru atau pilih layanan lain.')
       return
     }
-    if (!selectedPaymentCode) { setError('Belum ada metode pembayaran yang tersedia.'); return }
+    if (!selectedPaymentCode || paymentState !== 'ready') {
+      setError('Belum ada metode pembayaran yang tersedia.')
+      return
+    }
+    if (pendingAttempt) {
+      setError('Ada percobaan checkout sebelumnya yang perlu dipulihkan terlebih dahulu.')
+      return
+    }
     if (selected.fullAddress.length > 250) {
       setError('Alamat terlalu panjang untuk pengiriman. Edit alamat dan ringkas detail jalan.')
       return
@@ -678,18 +731,21 @@ export function PhysicalCheckoutPage() {
 
     const fingerprint = [selectedId, selectedQuoteId, selectedPaymentCode, itemsSignature].join('|')
     if (idempotencyRef.current.fingerprint !== fingerprint) {
-      idempotencyRef.current = {
-        fingerprint,
-        key: globalThis.crypto?.randomUUID?.() ||
-          ('ztr-' + Date.now() + '-' + Math.random().toString(16).slice(2)),
+      const key = window.crypto?.randomUUID?.()
+      if (!key) {
+        setError('Browser tidak mendukung pembuatan kunci checkout yang aman. Gunakan browser terbaru.')
+        return
       }
+      idempotencyRef.current = { fingerprint, key }
     }
 
     setSubmitting(true)
     try {
+      const attempt = preservePhysicalCheckoutAttempt(idempotencyRef.current.key, selectedPaymentCode)
+      setPendingAttempt(attempt)
       const order = await createVerifiedCheckoutOrder({
         customerName: session.customer?.name || selected.recipientName,
-        customerEmail: session.customer?.email || selected.email || undefined,
+        customerEmail: session.customer?.email || undefined,
         customerPhone: session.customer?.phone || selected.recipientPhone,
         items: items.map(item => ({
           productVariantId: item.variantId,
@@ -697,17 +753,25 @@ export function PhysicalCheckoutPage() {
           expectedUnitPrice: Number(item.price),
         })),
         shippingQuoteId: selectedRate.quoteId,
-      }, session.accessToken, idempotencyRef.current.key)
+      }, session.accessToken, attempt.key)
 
       storePaymentContext(order, selectedPaymentCode)
+      clearPhysicalCheckoutAttempt()
+      setPendingAttempt(null)
       clearPhysicalCart()
       try {
-        await startOrderPayment(order, selectedPaymentCode)
+        const payment = await startOrderPayment(order, selectedPaymentCode)
+        const redirect = isMidtransMethod(selectedPaymentCode) && midtransPaymentLink(payment?.paymentUrl)
+        if (redirect) { window.location.assign(redirect); return }
       } catch {
-        // The payment page recovers the same order and exposes the retry action.
+        // The payment page performs a read-only status lookup and exposes retry.
       }
       window.location.assign('/payment?flow=physical')
     } catch (failure) {
+      if ([400, 409, 422].includes(failure.status)) {
+        clearPhysicalCheckoutAttempt()
+        setPendingAttempt(null)
+      }
       setError(failure.message || 'Pesanan gagal dibuat. Keranjang tetap tersimpan.')
       setSubmitting(false)
     }
@@ -770,6 +834,7 @@ export function PhysicalCheckoutPage() {
           {paymentState === 'loading' && <p role="status">Memuat metode pembayaran…</p>}
           {paymentState === 'error' && <p role="alert">Metode pembayaran gagal dimuat. Muat ulang halaman.</p>}
           {paymentState === 'unavailable' && <p className="physical-checkout-state physical-checkout-state--warning" role="alert">Belum ada metode pembayaran aktif. Admin perlu mengaktifkan Midtrans di DEV.</p>}
+          {isSandbox && <p className="physical-checkout-state physical-checkout-state--warning" role="status">Mode sandbox: gunakan instrumen uji Midtrans, bukan dana sungguhan.</p>}
           {paymentOptions.length > 0 && <div className="physical-shipping-services physical-shipping-services--payment">
             {paymentOptions.map(method => <button key={method.code} type="button"
               className={selectedPaymentCode === method.code ? 'is-active' : ''}
@@ -777,6 +842,12 @@ export function PhysicalCheckoutPage() {
               onClick={() => setSelectedPaymentCode(method.code)}>
               <strong>{method.name}</strong><span>{method.group || 'Midtrans'}</span><b>Aktif</b>
             </button>)}
+          </div>}
+          {pendingAttempt && <div className="physical-checkout-state physical-checkout-state--warning" role="status">
+            <p>Ada percobaan checkout sebelumnya. Pulihkan statusnya sebelum membuat pesanan baru.</p>
+            <button type="button" className="physical-btn physical-btn--outline" disabled={recovering} onClick={() => recoverPendingOrder()}>
+              {recovering ? 'Memulihkan pesanan…' : 'Pulihkan pesanan sebelumnya'}
+            </button>
           </div>}
           {error && <p className="physical-form-error" role="alert">{error}</p>}
         </section>
@@ -796,7 +867,7 @@ export function PhysicalCheckoutPage() {
           <hr />
           <div className="physical-checkout-total"><strong>Total</strong><b>{rupiah(subtotal + (selectedRate?.amount || 0))}</b></div>
           <button type="button" className="physical-btn physical-btn--primary" disabled={
-            submitting || !selected || !selectedRate || !selectedPaymentCode ||
+            submitting || recovering || Boolean(pendingAttempt) || !selected || !selectedRate || !selectedPaymentCode ||
             paymentState !== 'ready' || hasLegacyItems || !items.length
           } onClick={submitCheckout}>
             {submitting ? 'Membuat pesanan…' : 'Buat pesanan & bayar'}
