@@ -37,3 +37,14 @@ export function getProductReviews(slug, offset, signal) {
     signal,
   })
 }
+
+// Category discovery needs all published products, not just the first 50.
+export async function getCompleteCategoryProducts(kind, {signal} = {}) {
+  const first = await getCatalogProducts({kind,page:1,pageSize:50,signal})
+  const items = [...(first.items || [])]
+  for (let page=2;page<=(first.totalPages || 1);page++) {
+    const result = await getCatalogProducts({kind,page,pageSize:50,signal})
+    items.push(...(result.items || []))
+  }
+  return items
+}

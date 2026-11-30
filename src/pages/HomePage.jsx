@@ -94,7 +94,7 @@ export default function HomePage() {
           <FlashSale items={data.flashSale} countdown={data.flashSaleEndsAt} loading={loading} />
           <HomeGameDiscovery topUpGames={data.topUpGames} itemGames={data.itemGames} topUpLoginGames={data.topUpLoginGames} counts={data.gameCounts} loading={loading} />
           <PopularAndRecent popular={data.popularGames} total={data.gameCounts?.popularGames} recent={recent} loading={loading} />
-          <JockeyGames items={data.jockeyGames} loading={loading} />
+          <JockeyGames loading={loading} limit={data.sections?.find(s=>s.key==='joki')?.itemLimit ?? 10} />
           <GameAccounts items={data.gameAccounts} loading={loading} error={hasError} onRetry={() => setRetry(n => n + 1)} />
           <Merchandise items={data.merchandise} loading={loading} />
           <LatestArticles items={data.latestArticles} loading={loading} />
