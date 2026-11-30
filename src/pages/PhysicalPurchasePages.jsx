@@ -771,6 +771,7 @@ export function PhysicalCheckoutPage() {
       if ([400, 409, 422].includes(failure.status)) {
         clearPhysicalCheckoutAttempt()
         setPendingAttempt(null)
+        idempotencyRef.current = { fingerprint: '', key: '' }
       }
       setError(failure.message || 'Pesanan gagal dibuat. Keranjang tetap tersimpan.')
       setSubmitting(false)
@@ -840,7 +841,7 @@ export function PhysicalCheckoutPage() {
               className={selectedPaymentCode === method.code ? 'is-active' : ''}
               aria-pressed={selectedPaymentCode === method.code}
               onClick={() => setSelectedPaymentCode(method.code)}>
-              <strong>{method.name}</strong><span>{method.group || 'Midtrans'}</span><b>Aktif</b>
+              <strong>{method.name}</strong><span>{method.group || method.code}</span><b>Aktif</b>
             </button>)}
           </div>}
           {pendingAttempt && <div className="physical-checkout-state physical-checkout-state--warning" role="status">
