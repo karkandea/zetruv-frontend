@@ -1,9 +1,12 @@
 import { normalizeAdminError } from './adminValidation'
 import { apiRequest } from '../api/httpClient'
 
-const notifyAdmin = (message,tone='success') => window.dispatchEvent(new CustomEvent('zetruv:admin-feedback',{detail:{message,tone}}))
+const notifyAdmin = (message, tone = 'success') => window.dispatchEvent(
+  new CustomEvent('zetruv:admin-feedback', { detail: { message, tone } }),
+)
 
-const SESSION_KEY = 'zetruv.admin.session'
+const SESSION_KEY = 'zetruv.admin.session.v2'
+const LEGACY_SESSION_KEY = 'zetruv.admin.session'
 
 function asAdminError(error) {
   const result = new Error(normalizeAdminError(error))
@@ -15,17 +18,19 @@ function asAdminError(error) {
 
 export function getAdminSession() {
   try {
-    const raw = localStorage.getItem(SESSION_KEY)
+    // Remove any legacy browser-readable JWT. Admin credentials now live only in an HttpOnly cookie.
+    try { window.localStorage.removeItem(LEGACY_SESSION_KEY) } catch { /* storage may be blocked */ }
+    const raw = window.sessionStorage.getItem(SESSION_KEY)
     if (!raw) return null
     const session = JSON.parse(raw)
-    if (!session?.accessToken || !session?.expiresAt) return null
-    if (Date.parse(session.expiresAt) <= Date.now()) {
-      localStorage.removeItem(SESSION_KEY)
+    if (!session?.expiresAt || !session?.email || !session?.role) return null
+    if (!Number.isFinite(Date.parse(session.expiresAt)) || Date.parse(session.expiresAt) <= Date.now()) {
+      window.sessionStorage.removeItem(SESSION_KEY)
       return null
     }
     return session
   } catch {
-    localStorage.removeItem(SESSION_KEY)
+    try { window.sessionStorage.removeItem(SESSION_KEY) } catch { /* storage may be blocked */ }
     return null
   }
 }
@@ -34,9 +39,14 @@ export async function loginAdmin(email, password) {
   try {
     const session = await apiRequest('/cms/auth/login', {
       method: 'POST',
+      credentials: 'include',
       body: JSON.stringify({ email, password }),
     })
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      expiresAt: session.expiresAt,
+      email: session.email,
+      role: session.role,
+    }))
     return session
   } catch (error) {
     throw asAdminError(error)
@@ -44,7 +54,14 @@ export async function loginAdmin(email, password) {
 }
 
 export function logoutAdmin() {
-  localStorage.removeItem(SESSION_KEY)
+  try { window.sessionStorage.removeItem(SESSION_KEY) } catch { /* storage may be blocked */ }
+  try { window.localStorage.removeItem(LEGACY_SESSION_KEY) } catch { /* storage may be blocked */ }
+  try {
+    void apiRequest('/cms/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    }).catch(() => {})
+  } catch { /* the local session is cleared even when the API is unavailable */ }
 }
 
 export async function cmsRequest(path, options = {}) {
@@ -55,21 +72,27 @@ export async function cmsRequest(path, options = {}) {
   }
 
   try {
-    const result = await apiRequest(`/cms${path}`, {
+    const headers = { ...(options.headers || {}) }
+    delete headers.Authorization
+    delete headers.authorization
+    const result = await apiRequest('/cms' + path, {
       ...options,
-      headers: {
-        Authorization: `Bearer ${session.accessToken}`,
-        ...(options.headers || {}),
-      },
+      credentials: 'include',
+      headers,
     })
-    if (['POST','PUT','PATCH','DELETE'].includes(String(options.method || 'GET').toUpperCase()) && !path.startsWith('/media/')) notifyAdmin('Perubahan diterima server.')
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(options.method || 'GET').toUpperCase()) && !path.startsWith('/media/')) {
+      notifyAdmin('Perubahan diterima server.')
+    }
     return result
   } catch (error) {
-    if (error?.status === 401 && (!getAdminSession() || getAdminSession()?.accessToken === session.accessToken)) {
+    if (error?.status === 401) {
       logoutAdmin()
       window.dispatchEvent(new Event('zetruv:admin-session-expired'))
     }
-    if (['POST','PUT','PATCH','DELETE'].includes(String(options.method || 'GET').toUpperCase()) && error?.status !== 401 && error?.name !== 'AbortError' && !path.startsWith('/media/')) notifyAdmin('Perubahan belum terkonfirmasi. Periksa pesan pada form.', 'error')
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(options.method || 'GET').toUpperCase()) &&
+        error?.status !== 401 && error?.name !== 'AbortError' && !path.startsWith('/media/')) {
+      notifyAdmin('Perubahan belum terkonfirmasi. Periksa pesan pada form.', 'error')
+    }
     throw asAdminError(error)
   }
 }
