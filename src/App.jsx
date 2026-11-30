@@ -66,7 +66,7 @@ function StorefrontRoute({ path }) {
   const accountOrderPaymentMatch = path.match(/^\/account\/orders\/([^/]+)\/payment$/)
   if (accountOrderPaymentMatch) return <AccountOrderUnavailablePage />
   const accountOrderTrackingMatch = path.match(/^\/account\/orders\/([^/]+)\/tracking$/)
-  if (accountOrderTrackingMatch) return <AccountOrderUnavailablePage />
+  if (accountOrderTrackingMatch) return <CustomerOrdersPage orderId={accountOrderTrackingMatch[1]} />
   const accountOrderUpdateMatch = path.match(/^\/account\/orders\/([^/]+)\/update-login$/)
   if (accountOrderUpdateMatch) return <AccountOrderUnavailablePage />
   const accountOrderDetailMatch = path.match(/^\/account\/orders\/([^/]+)$/)
