@@ -1,12 +1,21 @@
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { formatCopy } from '../services/storefrontCopy'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, MapPin } from 'lucide-react'
 import CartEmptyIllustration from '../components/CartEmptyIllustration'
 import Navbar from '../components/Navbar'
 import { apiRequest } from '../api/httpClient'
 import AuthModal from '../components/AuthModal'
 import { readCustomerSession, setCustomerSession } from '../services/customerCartSync'
+import {
+  addPhysicalCartItem, clearPhysicalCart, getPhysicalCartItemCount,
+  getPhysicalCartSubtotal, readPhysicalCart as readPhysicalCartItems,
+  removePhysicalCartItem, subscribePhysicalCart,
+  updatePhysicalCartQuantity, writePhysicalCart as writePhysicalCartItems,
+} from '../services/physicalCartService'
+import { getCheckoutPaymentOptions, createVerifiedCheckoutOrder, startOrderPayment } from '../services/checkoutGatewayService'
+import { storePaymentContext } from '../services/paymentSession'
+import PaymentPage from './PaymentPage'
 import { isFavorite, toggleFavorite, subscribeFavorites } from '../services/favoritesService'
 import { searchAssets } from '../data/searchAssets'
 import jerseyCard from '../assets/physical/jersey-card.webp'
@@ -15,8 +24,6 @@ import keychain from '../assets/physical/keychain.webp'
 import scarf from '../assets/physical/scarf.webp'
 import jerseyMain from '../assets/physical/jersey-main.webp'
 import '../styles/physical-purchase.css'
-
-const PHYSICAL_CART_KEY = 'zetruv-physical-cart-v1'
 
 const PRODUCTS = [
   {
@@ -76,18 +83,13 @@ const PRODUCTS = [
 const rupiah = (value) => `Rp${new Intl.NumberFormat('id-ID').format(value)}`
 
 function readPhysicalCart() {
-  if (typeof window === 'undefined') return null
-  try {
-    return JSON.parse(window.sessionStorage.getItem(PHYSICAL_CART_KEY) || 'null')
-  } catch {
-    return null
-  }
+  return readPhysicalCartItems()
 }
 
 function writePhysicalCart(value) {
-  if (typeof window === 'undefined') return
-  window.sessionStorage.setItem(PHYSICAL_CART_KEY, JSON.stringify(value))
-  window.dispatchEvent(new Event('zetruv:physical-cart-changed'))
+  const current = readPhysicalCartItems()
+  const rows = Array.isArray(value) ? value : [...current, value]
+  return writePhysicalCartItems(rows)
 }
 
 function PhysicalButton({ children, tone = 'primary', onClick, href, disabled = false, className = '' }) {
@@ -441,172 +443,385 @@ function PhysicalAccessoryProductPage({ slug }) {
 
 export function PhysicalCartPage() {
   const copy = useStorefrontCopy()
-  const [item, setItem] = useState(() => readPhysicalCart())
+  const [items, setItems] = useState(() => readPhysicalCart())
   const [authMode, setAuthMode] = useState(null)
+  const [cartError, setCartError] = useState('')
 
-  const updateQty = (qty) => {
-    const next = { ...item, qty: Math.max(1, Math.min(9, qty)) }
-    setItem(next)
-    writePhysicalCart(next)
-  }
+  useEffect(() => subscribePhysicalCart(() => setItems(readPhysicalCart())), [])
+  const subtotal = getPhysicalCartSubtotal(items)
+  const itemCount = getPhysicalCartItemCount(items)
+  const hasLegacyItems = items.some(item => item.needsReadd)
 
   const continueCheckout = () => {
-    const authed = Boolean(readCustomerSession())
-    if (authed) {
+    if (hasLegacyItems) {
+      setCartError('Ada item lama yang belum terhubung ke SKU katalog. Hapus item tersebut lalu tambahkan ulang dari halaman merchandise.')
+      return
+    }
+    if (!items.length) return
+    if (readCustomerSession()) {
       window.location.href = '/checkout?flow=physical'
       return
     }
     setAuthMode('login')
   }
 
-  return (
-    <div className="physical-shell">
-      <Navbar homepageMobileMenu />
-      <main className="physical-cart">
-        <nav className="zetruv-cart-switch" aria-label="Jenis keranjang">
-          <a href="/cart">{copy.digitalCart}</a>
-          <a href="/cart?flow=physical" aria-current="page">{copy.merchandiseCart}</a>
-        </nav>
-        {item ? (
-          <>
-            <header className="physical-cart__heading">
-              <div><h1>{copy.merchandiseCart}</h1><p>{copy.label1PhysicalItem}</p></div>
-              <a href="/merchandise">{copy.continueShopping2}</a>
-            </header>
-            <div className="physical-cart-notice"><strong>INFO</strong><span>{copy.digitalProductsAndMerchandiseUseSeparateCarts}</span></div>
+  function updateQty(item, quantity) {
+    updatePhysicalCartQuantity(item.variantId || item.legacyKey, quantity)
+  }
 
-            <div className="physical-cart-layout">
-              <div className="physical-cart-left">
-                <article className="physical-cart-item">
-                  <img src={item.image || jerseyCard} alt="" />
-                  <div className="physical-cart-item__copy">
-                    <span className="physical-badge">{item.category?.toUpperCase() || copy.merchandise2}</span>
-                    <h2>{item.name}</h2>
-                    <p>{item.color ? `${item.color} · ` : ''}{item.size === 'One Size' ? copy.oneSize : `${copy.option} ${item.size}`}</p>
-                    <span className="physical-cart-stock-note">{copy.availabilityHasnTBeenConfirmed}</span>
-                    <div><a href={`/merchandise/${encodeURIComponent(item.slug)}`}>{copy.editOption}</a><button type="button" onClick={() => { setItem(null); window.sessionStorage.removeItem(PHYSICAL_CART_KEY); window.dispatchEvent(new Event('zetruv:physical-cart-changed')) }}>{copy.remove3}</button></div>
-                  </div>
-                  <div className="physical-cart-item__price">
-                    <strong>{rupiah(item.price)}</strong>
-                    <div className="physical-qty"><button type="button" onClick={() => updateQty(item.qty - 1)}>−</button><span>{item.qty}</span><button type="button" onClick={() => updateQty(item.qty + 1)}>+</button></div>
-                  </div>
-                </article>
+  function removeItem(item) {
+    removePhysicalCartItem(item.variantId || item.legacyKey)
+    setCartError('')
+  }
 
-                <div className="physical-cart-assurance">
-                  <strong>{copy.shippingAtCheckout}</strong>
-                  <p>{copy.shippingFeesDeliveryEstimatesAndMerchandiseCheckout}</p>
-                  <p>{copy.youCanUpdateQuantityAndOptionsIn}</p>
-                </div>
-              </div>
-
-              <aside className="physical-cart-summary">
-                <h2>{copy.orderSummary2}</h2>
-                <div><span>{copy.subtotal}</span><strong>{rupiah(item.price * item.qty)}</strong></div>
-                <div><span>{copy.shipping2}</span><span>{copy.calculatedAtCheckout}</span></div>
-                <hr />
-                <div className="physical-cart-summary__total"><strong>{copy.estimatedTotal2}</strong><b>{rupiah(item.price * item.qty)}</b></div>
-                <PhysicalButton onClick={continueCheckout}>{readCustomerSession() ? copy.continueToCheckout : copy.logInToCheckOut}</PhysicalButton>
-                <div className="physical-login-note"><strong>{copy.merchandiseCheckoutIsUnavailable}</strong><span>{readCustomerSession() ? copy.youReLoggedInShippingAndPayment : copy.youCanLogInToYourZetruv}</span></div>
-              </aside>
-            </div>
-          </>
-        ) : (
-          <section className="physical-cart-empty" aria-labelledby="merchandise-cart-title">
-            <h1 id="merchandise-cart-title">{copy.merchandiseCart}</h1>
-            <div className="physical-cart-empty__content">
-              <CartEmptyIllustration />
-              <strong>Keranjang Merchandise Masih Kosong</strong>
-              <p>Pilih merchandise favorit untuk mulai berbelanja.</p>
-              <a className="digital-empty-cart__cta" href="/merchandise">{copy.continueShopping2}</a>
-            </div>
-          </section>
-        )}
-      </main>
-      {authMode && <AuthModal mode={authMode} onModeChange={setAuthMode} onClose={() => setAuthMode(null)} onAuthenticated={(response) => { setCustomerSession(response); window.location.href = '/checkout?flow=physical' }} />}
-    </div>
-  )
-}
-
-function PhysicalFlowUnavailable({ title, description }) {
-  const copy = useStorefrontCopy()
-  const item = readPhysicalCart()
   return <div className="physical-shell">
-    <Navbar variant="account"  homepageMobileMenu />
-    <main className="physical-checkout">
-      <header><h1>{title}</h1><p>{description}</p></header>
-      <section className="physical-flow-unavailable" role="status">
-        <strong>{copy.unableToProceed}</strong>
-        <p>{copy.merchandiseShippingVouchersAndPaymentsAreCurrently}</p>
-        {item && <div className="physical-flow-unavailable__item">
-          <img src={item.image || jerseyCard} alt="" />
-          <div><strong>{item.name}</strong><span>{item.color} · {item.size} · {item.qty} {copy.items}</span><span>{copy.cartSubtotal} {rupiah(item.price * item.qty)} {copy.shippingNotIncluded}</span></div>
-        </div>}
-        <a className="physical-btn" href={item ? '/cart?flow=physical' : '/merchandise'}>{item ? copy.backToCart : copy.browseMerchandise}</a>
-        <a className="physical-btn physical-btn--outline" href="/order-status">{copy.checkDigitalOrder}</a>
-      </section>
+    <Navbar homepageMobileMenu />
+    <main className="physical-cart">
+      <nav className="zetruv-cart-switch" aria-label="Jenis keranjang">
+        <a href="/cart">{copy.digitalCart}</a>
+        <a href="/cart?flow=physical" aria-current="page">{copy.merchandiseCart}</a>
+      </nav>
+      {items.length ? <>
+        <header className="physical-cart__heading">
+          <div><h1>{copy.merchandiseCart}</h1><p>{itemCount} item · {items.length} varian</p></div>
+          <a href="/merchandise">{copy.continueShopping2}</a>
+        </header>
+        <div className="physical-cart-notice"><strong>INFO</strong><span>{copy.digitalProductsAndMerchandiseUseSeparateCarts}</span></div>
+        <div className="physical-cart-layout">
+          <div className="physical-cart-left">
+            <div className="physical-cart-items">
+              {items.map(item => <article className="physical-cart-item" key={item.variantId || item.legacyKey}>
+                <img src={item.image || jerseyCard} alt="" />
+                <div className="physical-cart-item__copy">
+                  <span className="physical-badge">{item.category?.toUpperCase() || copy.merchandise2}</span>
+                  <h2>{item.name}</h2>
+                  <p>{item.color ? item.color + ' · ' : ''}{item.size === 'One Size' ? copy.oneSize : item.size}</p>
+                  {item.needsReadd
+                    ? <span className="physical-cart-stock-note">Item lama perlu dipilih ulang dari katalog agar SKU dan stok tervalidasi</span>
+                    : <span className="physical-cart-stock-note">{item.stockQuantity == null ? 'Stok diverifikasi saat checkout' : item.stockQuantity + ' stok tersedia saat ditambahkan'}</span>}
+                  <div>
+                    {item.slug && <a href={'/merchandise/' + encodeURIComponent(item.slug)}>{copy.editOption}</a>}
+                    <button type="button" onClick={() => removeItem(item)}>{copy.remove3}</button>
+                  </div>
+                </div>
+                <div className="physical-cart-item__price">
+                  <strong>{rupiah(item.price * item.qty)}</strong>
+                  <div className="physical-qty">
+                    <button type="button" aria-label="Kurangi jumlah" disabled={item.qty <= 1} onClick={() => updateQty(item, item.qty - 1)}>−</button>
+                    <span>{item.qty}</span>
+                    <button type="button" aria-label="Tambah jumlah" disabled={item.stockQuantity != null && item.qty >= item.stockQuantity} onClick={() => updateQty(item, item.qty + 1)}>+</button>
+                  </div>
+                  <small>{rupiah(item.price)} / item</small>
+                </div>
+              </article>)}
+            </div>
+            <div className="physical-cart-assurance">
+              <strong>{copy.shippingAtCheckout}</strong>
+              <p>Ongkir dihitung berdasarkan berat varian dan alamat penerima melalui layanan kurir yang aktif.</p>
+              <p>Harga dan stok akhir akan divalidasi ulang oleh server sebelum pesanan dibuat.</p>
+            </div>
+          </div>
+          <aside className="physical-cart-summary">
+            <h2>{copy.orderSummary2}</h2>
+            <div><span>Jumlah item</span><strong>{itemCount}</strong></div>
+            <div><span>{copy.subtotal}</span><strong>{rupiah(subtotal)}</strong></div>
+            <div><span>{copy.shipping2}</span><span>{copy.calculatedAtCheckout}</span></div>
+            <hr />
+            <div className="physical-cart-summary__total"><strong>{copy.estimatedTotal2}</strong><b>{rupiah(subtotal)}</b></div>
+            {cartError && <p role="alert" className="physical-cart-error">{cartError}</p>}
+            <PhysicalButton onClick={continueCheckout} disabled={hasLegacyItems || !items.length}>
+              {readCustomerSession() ? 'Lanjut ke checkout' : copy.logInToCheckOut}
+            </PhysicalButton>
+            <div className="physical-login-note"><strong>Checkout merchandise</strong><span>Alamat, ongkir, pembayaran, dan stok akan diverifikasi sebelum pesanan dibuat.</span></div>
+          </aside>
+        </div>
+      </> : <section className="physical-cart-empty" aria-labelledby="merchandise-cart-title">
+        <h1 id="merchandise-cart-title">{copy.merchandiseCart}</h1>
+        <div className="physical-cart-empty__content">
+          <CartEmptyIllustration />
+          <strong>Keranjang Merchandise Masih Kosong</strong>
+          <p>Pilih merchandise favorit untuk mulai berbelanja.</p>
+          <a className="digital-empty-cart__cta" href="/merchandise">{copy.continueShopping2}</a>
+        </div>
+      </section>}
     </main>
+    {authMode && <AuthModal mode={authMode} onModeChange={setAuthMode} onClose={() => setAuthMode(null)}
+      onAuthenticated={response => { setCustomerSession(response); window.location.href = '/checkout?flow=physical' }} />}
   </div>
 }
 
 export function PhysicalCheckoutPage() {
   const copy = useStorefrontCopy()
   const session = readCustomerSession()
+  const [items, setItems] = useState(() => readPhysicalCart())
   const [addresses, setAddresses] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
+  const [rates, setRates] = useState([])
+  const [quoteState, setQuoteState] = useState('idle')
+  const [quoteError, setQuoteError] = useState('')
+  const [selectedQuoteId, setSelectedQuoteId] = useState('')
+  const [paymentOptions, setPaymentOptions] = useState([])
+  const [paymentState, setPaymentState] = useState('loading')
+  const [selectedPaymentCode, setSelectedPaymentCode] = useState('')
   const [error, setError] = useState('')
-  const item = readPhysicalCart()
+  const [submitting, setSubmitting] = useState(false)
+  const idempotencyRef = useRef({ fingerprint: '', key: '' })
+
+  useEffect(() => subscribePhysicalCart(() => setItems(readPhysicalCart())), [])
+  const itemsSignature = items.map(item => String(item.variantId || 'legacy') + ':' + item.qty).join('|')
+  const selected = addresses?.find(address => address.id === selectedId)
+  const selectedRate = rates.find(rate => rate.quoteId === selectedQuoteId)
+  const subtotal = getPhysicalCartSubtotal(items)
+  const itemCount = getPhysicalCartItemCount(items)
+  const hasLegacyItems = items.some(item => item.needsReadd)
+
   useEffect(() => {
     if (!session?.accessToken) { setAddresses([]); return }
     const controller = new AbortController()
-    apiRequest('/me/addresses', { cache: 'no-store', signal: controller.signal,
-      headers: { Authorization: 'Bearer ' + session.accessToken } })
-      .then(data => {
-        if (controller.signal.aborted) return
-        const rows = data.items || []
-        setAddresses(rows)
-        setSelectedId(id => rows.some(x => x.id === id) ? id : rows.find(x => x.isDefault)?.id || rows[0]?.id || null)
-      }).catch(e => { if (!controller.signal.aborted) setError(e.message || 'Alamat gagal dimuat.') })
+    apiRequest('/me/addresses', {
+      cache: 'no-store', signal: controller.signal,
+      headers: { Authorization: 'Bearer ' + session.accessToken },
+    }).then(data => {
+      if (controller.signal.aborted) return
+      const rows = data.items || []
+      setAddresses(rows)
+      setSelectedId(current => rows.some(row => row.id === current)
+        ? current : rows.find(row => row.isDefault)?.id || rows[0]?.id || null)
+    }).catch(failure => {
+      if (!controller.signal.aborted) setError(failure.message || 'Alamat gagal dimuat.')
+    })
     return () => controller.abort()
   }, [session?.accessToken])
-  const selected = addresses?.find(a => a.id === selectedId)
+
+  useEffect(() => {
+    let active = true
+    getCheckoutPaymentOptions().then(data => {
+      if (!active) return
+      const methods = (data.availableMethods || []).filter(method => method?.code && method?.name)
+      setPaymentOptions(methods)
+      const preferred = methods.find(method => /QRIS/i.test(method.code)) || methods[0]
+      setSelectedPaymentCode(preferred?.code || '')
+      setPaymentState(methods.length ? 'ready' : 'unavailable')
+    }).catch(failure => {
+      if (!active) return
+      setPaymentState('error')
+      setError(current => current || failure.message || 'Metode pembayaran belum dapat dimuat.')
+    })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!session?.accessToken || !selected || !items.length || hasLegacyItems) {
+      setRates([])
+      setSelectedQuoteId('')
+      setQuoteState(hasLegacyItems ? 'invalid-cart' : 'idle')
+      setQuoteError('')
+      return
+    }
+    const controller = new AbortController()
+    setQuoteState('loading')
+    setQuoteError('')
+    setRates([])
+    setSelectedQuoteId('')
+    const body = {
+      address: {
+        recipientName: selected.recipientName,
+        phone: selected.recipientPhone,
+        addressLine1: selected.fullAddress,
+        addressLine2: selected.note || null,
+        district: selected.district,
+        city: selected.city,
+        province: selected.province,
+        postalCode: selected.postalCode,
+        subdistrict: selected.subdistrict,
+      },
+      items: items.map(item => ({ productVariantId: item.variantId, quantity: item.qty })),
+    }
+    apiRequest('/shipping/quotes', {
+      method: 'POST', cache: 'no-store', signal: controller.signal,
+      headers: { Authorization: 'Bearer ' + session.accessToken },
+      body: JSON.stringify(body),
+    }).then(data => {
+      if (controller.signal.aborted) return
+      const validRates = (data.rates || []).filter(rate =>
+        rate.quoteId && String(rate.provider || '').toLowerCase() !== 'mock')
+      setRates(validRates)
+      setSelectedQuoteId(validRates[0]?.quoteId || '')
+      setQuoteState(validRates.length ? 'ready' : 'empty')
+      if (!validRates.length) setQuoteError('Tidak ada layanan kurir yang tersedia untuk alamat ini.')
+    }).catch(failure => {
+      if (controller.signal.aborted) return
+      setQuoteState(failure.status === 503 ? 'unavailable' : 'error')
+      setQuoteError(failure.message || 'Ongkir gagal dihitung. Coba lagi.')
+    })
+    return () => controller.abort()
+  }, [session?.accessToken, selectedId, addresses, itemsSignature, hasLegacyItems])
+
+  async function submitCheckout() {
+    setError('')
+    if (!session?.accessToken || !selected) { setError('Masuk dan pilih alamat pengiriman terlebih dahulu.'); return }
+    if (!items.length || hasLegacyItems || items.some(item => !item.variantId)) {
+      setError('Ada item yang belum memiliki SKU aktif. Perbarui keranjang dari katalog merchandise.')
+      return
+    }
+    if (!selectedRate || !Number.isFinite(Date.parse(selectedRate.expiresAt)) ||
+        Date.parse(selectedRate.expiresAt) <= Date.now()) {
+      setError('Tarif ongkir sudah kedaluwarsa. Tunggu tarif baru atau pilih layanan lain.')
+      return
+    }
+    if (!selectedPaymentCode) { setError('Belum ada metode pembayaran yang tersedia.'); return }
+    if (selected.fullAddress.length > 250) {
+      setError('Alamat terlalu panjang untuk pengiriman. Edit alamat dan ringkas detail jalan.')
+      return
+    }
+
+    const fingerprint = [selectedId, selectedQuoteId, selectedPaymentCode, itemsSignature].join('|')
+    if (idempotencyRef.current.fingerprint !== fingerprint) {
+      idempotencyRef.current = {
+        fingerprint,
+        key: globalThis.crypto?.randomUUID?.() ||
+          ('ztr-' + Date.now() + '-' + Math.random().toString(16).slice(2)),
+      }
+    }
+
+    setSubmitting(true)
+    try {
+      const order = await createVerifiedCheckoutOrder({
+        customerName: session.customer?.name || selected.recipientName,
+        customerEmail: session.customer?.email || selected.email || undefined,
+        customerPhone: session.customer?.phone || selected.recipientPhone,
+        items: items.map(item => ({
+          productVariantId: item.variantId,
+          quantity: item.qty,
+          expectedUnitPrice: Number(item.price),
+        })),
+        shippingQuoteId: selectedRate.quoteId,
+      }, session.accessToken, idempotencyRef.current.key)
+
+      storePaymentContext(order, selectedPaymentCode)
+      clearPhysicalCart()
+      try {
+        await startOrderPayment(order, selectedPaymentCode)
+      } catch {
+        // The payment page recovers the same order and exposes the retry action.
+      }
+      window.location.assign('/payment?flow=physical')
+    } catch (failure) {
+      setError(failure.message || 'Pesanan gagal dibuat. Keranjang tetap tersimpan.')
+      setSubmitting(false)
+    }
+  }
+
   return <div className="physical-shell">
-    <Navbar variant="account"  homepageMobileMenu />
+    <Navbar variant="account" homepageMobileMenu />
     <main className="physical-checkout">
-      <header><h1>{copy.merchandiseCheckout}</h1><p>Pilih alamat penerima untuk pengiriman merchandise.</p></header>
-      <section className="physical-shipping-addresses" aria-labelledby="shipping-address-title">
-        <div className="physical-shipping-addresses__heading"><h2 id="shipping-address-title"><MapPin size={21}/> Alamat pengiriman</h2><a href="/account/addresses/add">+ Tambah alamat</a></div>
-        {!session ? <p>Masuk untuk memilih alamat pengiriman.</p>
-          : error ? <p role="alert">{error}</p>
-          : addresses === null ? <p role="status">Memuat alamat tersimpan…</p>
-          : addresses.length === 0 ? <div className="physical-shipping-addresses__empty"><img src="/assets/account/address-empty.svg" alt=""/><p>Belum ada alamat. Tambahkan alamat sebelum checkout merchandise.</p><a className="physical-btn physical-btn--outline" href="/account/addresses/add">Tambah alamat</a></div>
-          : <div className="physical-shipping-addresses__choices">
-              {addresses.map(a => <label className="physical-shipping-addresses__choice" key={a.id} data-selected={a.id === selectedId}>
-                <input type="radio" name="shipping-address" value={a.id} checked={a.id === selectedId} onChange={() => setSelectedId(a.id)}/>
-                <span><strong>{a.label} {a.isDefault && <small>(Utama)</small>}</strong><b>{a.recipientName} · {a.recipientPhone}</b><span>{[a.fullAddress, a.subdistrict, a.district, a.city, a.province, a.postalCode].filter(Boolean).join(', ')}</span></span>
-                {a.id === selectedId && <Check size={18} color="#18653f" aria-hidden="true"/>}
-              </label>)}
-            </div>}
-        {selected && <p className="physical-shipping-addresses__notice"><Check size={16}/> Alamat terpilih: {selected.label}. Layanan ongkir belum dapat dihitung sampai integrasi kurir aktif.</p>}
-      </section>
-      <section className="physical-flow-unavailable" role="status">
-        <strong>{copy.unableToProceed}</strong>
-        <p>Checkout fisik belum diaktifkan. Alamat disimpan aman di akun, tetapi ongkir, pilihan kurir, dan pembuatan pesanan memerlukan integrasi pengiriman dan pembayaran yang sudah terverifikasi.</p>
-        {item && <div className="physical-flow-unavailable__item">
-          <img src={item.image || jerseyCard} alt="" />
-          <div><strong>{item.name}</strong><span>{item.color} · {item.size} · {item.qty} item</span><span>Subtotal {rupiah(item.price * item.qty)} (belum termasuk ongkir)</span></div>
-        </div>}
-        <a className="physical-btn" href="/cart?flow=physical">Kembali ke keranjang</a>
-      </section>
+      <header><h1>{copy.merchandiseCheckout}</h1><p>Pilih alamat, layanan kurir, dan metode pembayaran untuk menyelesaikan pesanan merchandise.</p></header>
+      {!items.length ? <section className="physical-flow-unavailable" role="status">
+        <strong>Keranjang merchandise kosong</strong>
+        <p>Tambahkan produk dari katalog sebelum melanjutkan checkout.</p>
+        <a className="physical-btn" href="/merchandise">Lihat merchandise</a>
+      </section> : <div className="physical-checkout-layout">
+        <section className="physical-checkout-form">
+          <div className="physical-shipping-addresses" aria-labelledby="shipping-address-title">
+            <div className="physical-shipping-addresses__heading">
+              <h2 id="shipping-address-title"><MapPin size={21}/> Alamat pengiriman</h2>
+              <a href="/account/addresses/add">+ Tambah alamat</a>
+            </div>
+            {!session ? <p>Masuk untuk memilih alamat pengiriman.</p>
+              : error && !addresses ? <p role="alert">{error}</p>
+              : addresses === null ? <p role="status">Memuat alamat tersimpan…</p>
+              : addresses.length === 0 ? <div className="physical-shipping-addresses__empty">
+                <img src="/assets/account/address-empty.svg" alt=""/>
+                <p>Belum ada alamat. Tambahkan alamat sebelum checkout merchandise.</p>
+                <a className="physical-btn physical-btn--outline" href="/account/addresses/add">Tambah alamat</a>
+              </div>
+              : <div className="physical-shipping-addresses__choices">
+                {addresses.map(address => <label className="physical-shipping-addresses__choice" key={address.id} data-selected={address.id === selectedId}>
+                  <input type="radio" name="shipping-address" value={address.id} checked={address.id === selectedId}
+                    onChange={() => setSelectedId(address.id)} />
+                  <span><strong>{address.label} {address.isDefault && <small>(Utama)</small>}</strong>
+                    <b>{address.recipientName} · {address.recipientPhone}</b>
+                    <span>{[address.fullAddress, address.subdistrict, address.district, address.city, address.province, address.postalCode].filter(Boolean).join(', ')}</span>
+                  </span>
+                  {address.id === selectedId && <Check size={18} color="#18653f" aria-hidden="true"/>}
+                </label>)}
+              </div>}
+          </div>
+
+          <div className="physical-section-heading physical-section-heading--shipping"><h2>Kurir & layanan pengiriman</h2></div>
+          {quoteState === 'loading' && <p className="physical-checkout-state physical-checkout-state--loading" role="status">Menghitung ongkir berdasarkan berat dan alamat…</p>}
+          {quoteState === 'unavailable' && <p className="physical-checkout-state physical-checkout-state--warning" role="alert">{quoteError || 'Integrasi ongkir belum dikonfigurasi. Admin perlu memasang API key dan origin ID.'}</p>}
+          {quoteState === 'error' && <p className="physical-checkout-state physical-checkout-state--error" role="alert">{quoteError}</p>}
+          {quoteState === 'empty' && <p className="physical-checkout-state physical-checkout-state--warning" role="status">{quoteError}</p>}
+          {quoteState === 'invalid-cart' && <p className="physical-checkout-state physical-checkout-state--warning" role="alert">Hapus item lama yang belum terhubung ke SKU, lalu tambahkan ulang dari katalog.</p>}
+          {rates.length > 0 && <div className="physical-shipping-services">
+            {rates.map(rate => <button key={rate.quoteId} type="button"
+              className={selectedQuoteId === rate.quoteId ? 'is-active' : ''}
+              aria-pressed={selectedQuoteId === rate.quoteId}
+              onClick={() => setSelectedQuoteId(rate.quoteId)}>
+              <strong>{rate.serviceName}</strong>
+              <span>{String(rate.provider).toUpperCase()} · {rate.etaMinDays == null ? 'Estimasi belum tersedia' : 'Estimasi ' + rate.etaMinDays + (rate.etaMaxDays && rate.etaMaxDays !== rate.etaMinDays ? '–' + rate.etaMaxDays : '') + ' hari'}</span>
+              <b>{rupiah(rate.amount)}</b>
+            </button>)}
+          </div>}
+
+          <div className="physical-section-heading physical-section-heading--payment"><h2>Metode pembayaran</h2></div>
+          {paymentState === 'loading' && <p role="status">Memuat metode pembayaran…</p>}
+          {paymentState === 'error' && <p role="alert">Metode pembayaran gagal dimuat. Muat ulang halaman.</p>}
+          {paymentState === 'unavailable' && <p className="physical-checkout-state physical-checkout-state--warning" role="alert">Belum ada metode pembayaran aktif. Admin perlu mengaktifkan Midtrans di DEV.</p>}
+          {paymentOptions.length > 0 && <div className="physical-shipping-services physical-shipping-services--payment">
+            {paymentOptions.map(method => <button key={method.code} type="button"
+              className={selectedPaymentCode === method.code ? 'is-active' : ''}
+              aria-pressed={selectedPaymentCode === method.code}
+              onClick={() => setSelectedPaymentCode(method.code)}>
+              <strong>{method.name}</strong><span>{method.group || 'Midtrans'}</span><b>Aktif</b>
+            </button>)}
+          </div>}
+          {error && <p className="physical-form-error" role="alert">{error}</p>}
+        </section>
+
+        <aside className="physical-checkout-summary">
+          <h2>Ringkasan pesanan</h2>
+          <div className="physical-checkout-summary__items">
+            {items.map(item => <div className="physical-checkout-product" key={item.variantId || item.legacyKey}>
+              <img src={item.image || jerseyCard} alt="" />
+              <div><strong>{item.name}</strong><span>{item.size} · {item.qty} item</span><b>{rupiah(item.price * item.qty)}</b></div>
+            </div>)}
+          </div>
+          <dl className="physical-checkout-prices">
+            <div><dt>Subtotal ({itemCount} item)</dt><dd>{rupiah(subtotal)}</dd></div>
+            <div><dt>Ongkir</dt><dd>{selectedRate ? rupiah(selectedRate.amount) : 'Pilih layanan kurir'}</dd></div>
+          </dl>
+          <hr />
+          <div className="physical-checkout-total"><strong>Total</strong><b>{rupiah(subtotal + (selectedRate?.amount || 0))}</b></div>
+          <button type="button" className="physical-btn physical-btn--primary" disabled={
+            submitting || !selected || !selectedRate || !selectedPaymentCode ||
+            paymentState !== 'ready' || hasLegacyItems || !items.length
+          } onClick={submitCheckout}>
+            {submitting ? 'Membuat pesanan…' : 'Buat pesanan & bayar'}
+          </button>
+          <p className="physical-xendit-note">Stok, harga, total, dan quote ongkir divalidasi ulang oleh server saat pesanan dibuat.</p>
+        </aside>
+      </div>}
     </main>
   </div>
 }
 
 export function PhysicalPaymentPage() {
-  const copy = useStorefrontCopy()
-  return <PhysicalFlowUnavailable title={copy.merchandisePayment} description={copy.paymentStatusIsAvailableForVerifiedTransactions} />
+  return <PaymentPage />
 }
 
 export function PhysicalOrderTrackingPage() {
   const copy = useStorefrontCopy()
-  return <PhysicalFlowUnavailable title={copy.trackMerchandise} description={copy.trackingNumbersAndShippingStatusWillAppear} />
+  return <div className="physical-shell">
+    <Navbar variant="account" homepageMobileMenu />
+    <main className="physical-checkout">
+      <header><h1>{copy.trackMerchandise}</h1><p>Status pengiriman, layanan kurir, dan nomor resi tersedia pada detail pesanan.</p></header>
+      <section className="physical-flow-unavailable">
+        <strong>Tracking pesanan merchandise</strong>
+        <p>Setelah pembayaran berhasil, admin akan memperbarui status pengiriman dan nomor resi. Kamu bisa melihat pembaruannya di riwayat pesanan.</p>
+        <a className="physical-btn" href="/account/orders">Lihat riwayat pesanan</a>
+      </section>
+    </main>
+  </div>
 }
