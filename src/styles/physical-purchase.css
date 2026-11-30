@@ -2840,3 +2840,24 @@
 .physical-purchase-panel .physical-qty button:disabled { opacity: .45; cursor: not-allowed; }
 .physical-purchase-panel .physical-qty button:focus-visible { outline: 2px solid var(--navy, #010154); outline-offset: -3px; }
 .physical-purchase-panel .physical-save:focus-visible { outline: 2px solid var(--navy, #010154); outline-offset: 2px; }
+
+
+/* Multi-item physical cart and live checkout refinements */
+.physical-cart-items { display: grid; gap: 12px; }
+.physical-cart-item { height: auto; min-height: 220px; }
+.physical-cart-item__copy { height: auto; min-height: 184px; }
+.physical-cart-item__price { height: auto; min-height: 184px; }
+.physical-cart-error,
+.physical-form-error { margin: 12px 0; color: #b42318; font-size: 12px; line-height: 1.55; }
+.physical-shipping-services { height: auto; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.physical-shipping-services button { height: auto; min-height: 92px; }
+.physical-checkout-form { height: auto; }
+.physical-checkout-summary { height: auto; min-height: 420px; }
+.physical-checkout-summary__items { display: grid; gap: 8px; max-height: 420px; overflow: auto; }
+.physical-checkout-summary .physical-checkout-product { height: auto; min-height: 104px; }
+.physical-checkout-summary > .physical-btn { width: 100%; }
+.physical-shipping-services--payment { margin-top: 10px; }
+@media (max-width: 820px) {
+  .physical-cart-items { gap: 10px; }
+  .physical-checkout-summary__items { max-height: none; }
+}
