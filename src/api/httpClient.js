@@ -33,8 +33,16 @@ export async function apiRequest(path, options = {}) {
 }
 
 export async function fetchInvoicePdf(path, token) {
-  if (!baseUrl || !token || !/^\/(?:me|cms)\/orders\/[0-9a-f-]{36}\/invoice$/i.test(path)) throw new Error('Invoice unavailable')
-  const response = await fetch(baseUrl + path, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/pdf' } })
+  const cmsInvoice = /^\/cms\/orders\/[0-9a-f-]{36}\/invoice$/i.test(path)
+  const customerInvoice = /^\/me\/orders\/[0-9a-f-]{36}\/invoice$/i.test(path)
+  if (!baseUrl || (!cmsInvoice && !customerInvoice) || (!token && !cmsInvoice)) throw new Error('Invoice unavailable')
+  const headers = { Accept: 'application/pdf' }
+  if (token) headers.Authorization = 'Bearer ' + token
+  const response = await fetch(baseUrl + path, {
+    cache: 'no-store',
+    credentials: cmsInvoice ? 'include' : 'same-origin',
+    headers,
+  })
   if (!response.ok || !response.headers.get('content-type')?.toLowerCase().startsWith('application/pdf')) {
     throw new Error('Invoice unavailable')
   }
