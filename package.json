@@ -28,7 +28,7 @@
     "test:auth": "node --test src/services/registrationVerification.test.mjs",
     "test:navbar-language": "node --test src/services/navbarLanguage.test.mjs",
     "test:homepage-live": "node --test src/services/homeService.test.mjs",
-    "test:physical-cart": "node --test src/services/physicalCartService.test.mjs"
+    "test:physical-cart": "node --test src/services/physicalCartService.test.mjs src/services/physicalCheckoutAttempt.test.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
