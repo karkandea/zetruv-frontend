@@ -9,8 +9,8 @@ export default function GameServiceTabs({ product, preview = false }) {
   const kinds=gameServiceOrder.filter(kind=>byKind.has(kind))
   if (!kinds.length) return null
   return <nav className="game-service-tabs" aria-label={copy.discoveryServices}>
-    {kinds.map(kind=>kind===product.kind || preview || !product.game?.slug ?
+    {kinds.map(kind=>(kind===product.kind && byKind.get(kind).productCount<=1) || preview || !product.game?.slug ?
       <span key={kind} className={kind===product.kind?'is-active':''} aria-current={kind===product.kind?'page':undefined}>{copy[gameServiceLabels[kind]]}</span> :
-      <a key={kind} href={gameServiceHref(product.game.slug,byKind.get(kind))}>{copy[gameServiceLabels[kind]]}</a>)}
+      <a key={kind} className={kind===product.kind?'is-active':undefined} aria-current={kind===product.kind?'page':undefined} href={gameServiceHref(product.game.slug,byKind.get(kind))}>{copy[gameServiceLabels[kind]]}</a>)}
   </nav>
 }

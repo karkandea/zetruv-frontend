@@ -7,11 +7,12 @@ import BrowseMobileControls from '../components/BrowseMobileControls'
 import CatalogSidebar from '../components/CatalogSidebar'
 import SupportChat from '../components/SupportChat'
 import { searchAssets } from '../data/searchAssets'
-import { getCatalogCategories, getCatalogProducts } from '../services/catalogService'
+import { getCatalogCategories, getCatalogProducts, getCompleteCategoryProducts } from '../services/catalogService'
 import { isFavorite, readFavorites, setFavorite, subscribeFavorites, toggleFavorite } from '../services/favoritesService'
 import { Bookmark, ImageOff, Search } from 'lucide-react'
 import CategoryIcon from '../components/CategoryIcon'
 import { assets } from '../data/assets'
+import { groupedBrowseKinds, groupGameProducts } from '../services/gameDiscovery'
 import '../styles/search.css'
 import '../styles/search-login.css'
 
@@ -174,7 +175,7 @@ function FavoriteGames({ products }) {
   const [favorites, setFavorites] = useState(readFavorites)
   useEffect(() => subscribeFavorites(setFavorites), [])
 
-  const games = favorites.filter(({ id, href }) => id.startsWith('catalog:TopUpGame:') && href.startsWith('/product/'))
+  const games = favorites.filter(({ id, href }) => id.startsWith('catalog:TopUpGame:') && (href.startsWith('/product/') || href.startsWith('/game/')))
   const catalogById = new Map(products.filter(({ kind }) => kind === 'TopUpGame')
     .map((product) => [`catalog:TopUpGame:${product.slug || product.id}`, product]))
 
@@ -204,10 +205,10 @@ function FavoriteGames({ products }) {
 
 export function CatalogCard({ product, categoryLabel, onRemoveFavorite, hrefOverride, favoriteIdOverride, preview = false }) {
   const copy = useStorefrontCopy()
-  const href = preview ? undefined : hrefOverride || productHref(product)
+  const href = preview ? undefined : hrefOverride || product.browseHref || productHref(product)
   const available = product.isAvailable !== false
   const showItemPrice = ['GameItem', 'Joki'].includes(product.kind) && product.minPrice != null
-  const favoriteId = favoriteIdOverride || (product.kind === 'Merchandise'
+  const favoriteId = favoriteIdOverride || product.browseFavoriteId || (product.kind === 'Merchandise'
     ? `merchandise:${product.slug}` : `catalog:${product.kind}:${product.slug || product.id}`)
   const [saved, setSaved] = useState(() => !preview && isFavorite(favoriteId))
   useEffect(() => preview ? undefined : subscribeFavorites(() => setSaved(isFavorite(favoriteId))), [favoriteId, preview])
@@ -236,6 +237,7 @@ export function CatalogCard({ product, categoryLabel, onRemoveFavorite, hrefOver
         <strong className="catalog-card-title">{product.name}</strong>
         <small className="catalog-card-meta">{product.kind === 'GameItem' && product.gameName
           ? product.gameName : publisherForProduct(product, product.gameName || categoryLabel)}</small>
+        {product.productCount != null && <small className="catalog-card-meta">{product.productCount} {copy.discoveryProductCount}</small>}
         {showItemPrice && (
           <small className="search-game-card__item-price">
             {product.minPrice !== product.maxPrice ? `${copy.gameItemPriceFrom} ` : ''}
@@ -315,6 +317,7 @@ export default function SearchPage({ mode = 'player-id' }) {
   const [supportOpen, setSupportOpen] = useState(false)
   const [removedFavorite, setRemovedFavorite] = useState(null)
 
+  const groupBrowse = !globalResults && !submittedQuery && groupedBrowseKinds.includes(activeKind)
   const trimmedQuery = query.trim()
   const queryTooShort = trimmedQuery.length > 0 && trimmedQuery.length < 3
 
@@ -353,14 +356,17 @@ export default function SearchPage({ mode = 'player-id' }) {
 
   useEffect(() => {
     let cancelled = false
+    const controller = new AbortController()
 
     async function loadProducts() {
       setLoadingProducts(true)
       setCatalogError('')
 
       try {
-        const result = await getCatalogProducts({ kind: globalResults ? undefined : activeKind, search: submittedQuery, pageSize: 50 })
-        if (!cancelled) setProducts(result.items || [])
+        const items = groupBrowse
+          ? await getCompleteCategoryProducts(activeKind, {signal:controller.signal})
+          : (await getCatalogProducts({ kind: globalResults ? undefined : activeKind, search: submittedQuery, pageSize: 50, signal:controller.signal })).items || []
+        if (!cancelled) setProducts(items)
       } catch (error) {
         if (!cancelled) {
           setProducts([])
@@ -372,8 +378,8 @@ export default function SearchPage({ mode = 'player-id' }) {
     }
 
     loadProducts()
-    return () => { cancelled = true }
-  }, [activeKind, submittedQuery, globalResults])
+    return () => { cancelled = true; controller.abort() }
+  }, [activeKind, submittedQuery, globalResults, groupBrowse])
 
   const categoryDefinitions = useMemo(() => CATEGORY_ORDER.map((kind) => {
     const presentation = CATEGORY_PRESENTATION[kind]
@@ -395,7 +401,7 @@ export default function SearchPage({ mode = 'player-id' }) {
   const browseCategoryLabel = globalResults ? copy.allCategories : copy[CATEGORY_PRESENTATION[activeKind].loginLabel]
   const showFavorites = !isLoginMode && !globalResults && activeKind === 'TopUpGame'
   // The API is the only source of listed products. Never show preview items as stock.
-  const sourceProducts = products
+  const sourceProducts = useMemo(()=>groupBrowse ? groupGameProducts(products,activeKind) : products,[products,activeKind,groupBrowse])
   const effectiveLetter = letterFiltering ? activeLetter : ''
   const filteredProducts = useMemo(() => filterByLetter(sourceProducts, effectiveLetter), [sourceProducts, effectiveLetter])
 
@@ -406,9 +412,9 @@ export default function SearchPage({ mode = 'player-id' }) {
 
   const browseProducts = useMemo(() => orderBrowseProducts(filteredProducts), [filteredProducts])
   const browsePrimaryProducts = useMemo(() => browseProducts.slice(0, 6), [browseProducts])
-  const browseMoreProducts = useMemo(() => browseProducts.slice(6, 12), [browseProducts])
+  const browseMoreProducts = useMemo(() => browseProducts.slice(6, groupBrowse ? undefined : 12), [browseProducts,groupBrowse])
   const popularIds = useMemo(() => new Set(popularProducts.map((product) => product.id)), [popularProducts])
-  const moreProducts = useMemo(() => filteredProducts.filter((product) => !popularIds.has(product.id)).slice(0, 12), [filteredProducts, popularIds])
+  const moreProducts = useMemo(() => filteredProducts.filter((product) => !popularIds.has(product.id)).slice(0, groupBrowse ? undefined : 12), [filteredProducts, popularIds,groupBrowse])
 
   function handleSearch(event) {
     event.preventDefault()
