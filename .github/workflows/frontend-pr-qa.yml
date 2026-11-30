@@ -4,20 +4,30 @@ on:
   pull_request:
     branches: [dev, main]
   push:
-    branches: [feat/paymentpage-provider-session-20261013]
+    branches: [dev, main, feat/paymentpage-provider-session-20261013]
 
 permissions:
   contents: read
 
+concurrency:
+  group: zetruv-frontend-qa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   storefront-qa:
-    runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Cart, checkout, service, payment regression
         run: npm run test:cart && npm run test:checkout && npm run test:service && npm run test:payment
       - name: Build DEV storefront (no deployment)
         run: npm run build:storefront:dev
+      - name: Build DEV admin (no deployment)
+        run: npm run build:admin:dev
