@@ -184,7 +184,7 @@ export function AccountAddressFormPage({ mode = 'add' }) {
           <label className="zetruv-address-field"><span>Cari kelurahan, kecamatan atau kode pos <b>*</b></span>
             <input value={keyword} onChange={e => { setKeyword(e.target.value); set('rajaOngkirDeliveryId', 0) }} placeholder="Kelurahan atau kode pos" aria-describedby="region-help" autoComplete="off" />
           </label>
-          <p id="region-help">Pilih hasil RajaOngkir Shipping Cost, untuk menghitung ongkir secara akurat.</p>
+          <p id="region-help">Pilih hasil RajaOngkir Shipping Cost untuk menghitung ongkir secara akurat.</p>
           {regionState === 'loading' && <small role="status">Mencari wilayah…</small>}
           {regionState === 'not-configured' && <p role="alert">Pencarian lokasi belum dikonfigurasi oleh admin Zetruv. Penyimpanan alamat memerlukan wilayah terverifikasi.</p>}
           {regionState === 'error' && <p role="alert">Pencarian wilayah gagal. Coba lagi.</p>}
