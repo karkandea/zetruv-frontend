@@ -1,4 +1,5 @@
 # Buildkite hosted CI pilot for Zetruv Frontend.
+# Buildkite/GitHub push webhook smoke test: 2026-11-30.
 # Build/test only: no deployment, no production secrets, no VPS access.
 # Uses the default Free-plan Linux AMD64 hosted queue.
 agents:
