@@ -84,7 +84,7 @@ export function addPhysicalCartItem(item, storage) {
   if (incoming.stockQuantity === 0) throw new Error('Stok varian ini sudah habis.')
   const current = readPhysicalCart(storage)
   const index = current.findIndex(row => row.variantId === incoming.variantId)
-  if (index < 0) return persist([...current, incoming], storage)
+  if (index < 0) return persist([...current, { ...incoming, qty: Math.min(incoming.qty, incoming.stockQuantity ?? MAX_QUANTITY) }], storage)
   const next = [...current]
   const existing = next[index]
   const stock = incoming.stockQuantity ?? existing.stockQuantity ?? MAX_QUANTITY
@@ -106,6 +106,20 @@ export function updatePhysicalCartQuantity(key, quantity, storage) {
 export function removePhysicalCartItem(key, storage) {
   return persist(readPhysicalCart(storage).filter(item =>
     (item.variantId || item.legacyKey) !== key), storage)
+}
+
+// Remove only quantities belonging to a confirmed order; preserve later cart additions.
+export function removePurchasedPhysicalCartItems(orderItems, storage) {
+  const ordered = new Map()
+  for (const item of Array.isArray(orderItems) ? orderItems : []) {
+    const id = String(item.productVariantId || '').trim()
+    const qty = Math.floor(Number(item.quantity))
+    if (id && Number.isFinite(qty) && qty > 0) ordered.set(id, (ordered.get(id) || 0) + qty)
+  }
+  return persist(readPhysicalCart(storage).flatMap(item => {
+    const qty = item.qty - (ordered.get(item.variantId) || 0)
+    return qty > 0 ? [{ ...item, qty }] : []
+  }), storage)
 }
 
 export function clearPhysicalCart(storage) {
