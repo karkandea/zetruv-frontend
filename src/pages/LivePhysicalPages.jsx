@@ -9,9 +9,8 @@ import CatalogPage, { CatalogSearch } from '../components/CatalogPage'
 import { Bookmark, ArrowDownUp, ChevronDown, Minus, Plus } from 'lucide-react'
 import { getCatalogProduct, getCatalogProducts } from '../services/catalogService'
 import { isFavorite, toggleFavorite, subscribeFavorites } from '../services/favoritesService'
+import { addPhysicalCartItem } from '../services/physicalCartService'
 import '../styles/physical-purchase.css'
-
-const CART_KEY = 'zetruv-physical-cart-v1'
 const rupiah = (value) => `Rp${new Intl.NumberFormat('id-ID').format(Number(value))}`
 
 function Availability({ available }) {
@@ -151,12 +150,19 @@ export function LivePhysicalProductPage({ slug }) {
 
   function addToCart() {
     if (!canAdd) return
-    window.sessionStorage.setItem(CART_KEY, JSON.stringify({
-      slug: product.slug, variantId: variant.id, name: product.name,
-      color: '', size: variant.name, qty, price: unitPrice, image: images[0] || '',
+    addPhysicalCartItem({
+      productId: product.id,
+      slug: product.slug,
+      variantId: variant.id,
+      name: product.name,
+      color: '',
+      size: variant.name,
+      qty,
+      price: unitPrice,
+      image: images[0] || product.thumbnailUrl || '',
       category: copy.merchandise,
-    }))
-    window.dispatchEvent(new Event('zetruv:physical-cart-changed'))
+      stockQuantity: variant.stockQuantity,
+    })
     setAdded(true)
   }
 

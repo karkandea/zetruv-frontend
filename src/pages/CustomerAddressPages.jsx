@@ -152,7 +152,7 @@ export function AccountAddressFormPage({ mode = 'add' }) {
   }
   async function submit(e) {
     e.preventDefault(); setError('')
-    if (!form.rajaOngkirDeliveryId) { setError('Pilih wilayah dari hasil pencarian RajaOngkir Shipping Delivery.'); return }
+    if (!form.rajaOngkirDeliveryId) { setError('Pilih wilayah dari hasil pencarian RajaOngkir Shipping Cost.'); return }
     if (!postalValid(form.postalCode)) { setError('Kode pos harus 5 angka yang valid.'); return }
     if (!phoneValid(form.recipientPhone)) { setError('Nomor HP harus diawali 08 atau 62.'); return }
     setSaving(true)
@@ -184,7 +184,7 @@ export function AccountAddressFormPage({ mode = 'add' }) {
           <label className="zetruv-address-field"><span>Cari kelurahan, kecamatan atau kode pos <b>*</b></span>
             <input value={keyword} onChange={e => { setKeyword(e.target.value); set('rajaOngkirDeliveryId', 0) }} placeholder="Kelurahan atau kode pos" aria-describedby="region-help" autoComplete="off" />
           </label>
-          <p id="region-help">Pilih hasil RajaOngkir Shipping Delivery, bukan ID dari kalkulator ongkir.</p>
+          <p id="region-help">Pilih hasil RajaOngkir Shipping Cost untuk menghitung ongkir secara akurat.</p>
           {regionState === 'loading' && <small role="status">Mencari wilayah…</small>}
           {regionState === 'not-configured' && <p role="alert">Pencarian lokasi belum dikonfigurasi oleh admin Zetruv. Penyimpanan alamat memerlukan wilayah terverifikasi.</p>}
           {regionState === 'error' && <p role="alert">Pencarian wilayah gagal. Coba lagi.</p>}
@@ -192,7 +192,7 @@ export function AccountAddressFormPage({ mode = 'add' }) {
           {destinations.length > 0 && <ul className="zetruv-address-suggestions" aria-label="Pilihan wilayah">
             {destinations.map(item => <li key={item.id}><button type="button" onClick={() => pick(item)}><MapPin size={16}/><span>{item.label}</span></button></li>)}
           </ul>}
-          {form.rajaOngkirDeliveryId > 0 && <p className="zetruv-address-selected"><Check size={15}/> Wilayah terverifikasi (ID Delivery: {form.rajaOngkirDeliveryId})</p>}
+          {form.rajaOngkirDeliveryId > 0 && <p className="zetruv-address-selected"><Check size={15}/> Wilayah terverifikasi (ID lokasi: {form.rajaOngkirDeliveryId})</p>}
         </div>
         <div className="zetruv-address-form__grid">
           <Field label="Provinsi" value={form.province} maxLength={120} onChange={v => set('province', v)} />
