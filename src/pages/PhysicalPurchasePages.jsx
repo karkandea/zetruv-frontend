@@ -8,7 +8,7 @@ import { apiRequest } from '../api/httpClient'
 import AuthModal from '../components/AuthModal'
 import { readCustomerSession, setCustomerSession } from '../services/customerCartSync'
 import {
-  clearPhysicalCart, getPhysicalCartItemCount,
+  removePurchasedPhysicalCartItems, getPhysicalCartItemCount,
   getPhysicalCartSubtotal, readPhysicalCart as readPhysicalCartItems,
   removePhysicalCartItem, subscribePhysicalCart,
   updatePhysicalCartQuantity, writePhysicalCart as writePhysicalCartItems,
@@ -560,6 +560,7 @@ export function PhysicalCheckoutPage() {
   const [rates, setRates] = useState([])
   const [quoteState, setQuoteState] = useState('idle')
   const [quoteError, setQuoteError] = useState('')
+  const [quoteRevision, setQuoteRevision] = useState(0)
   const [selectedQuoteId, setSelectedQuoteId] = useState('')
   const [paymentOptions, setPaymentOptions] = useState([])
   const [paymentState, setPaymentState] = useState('loading')
@@ -668,7 +669,7 @@ export function PhysicalCheckoutPage() {
       setQuoteError(failure.message || 'Ongkir gagal dihitung. Coba lagi.')
     })
     return () => controller.abort()
-  }, [session?.accessToken, selectedId, addresses, itemsSignature, hasLegacyItems])
+  }, [session?.accessToken, selectedId, addresses, itemsSignature, hasLegacyItems, quoteRevision])
 
   async function recoverPendingOrder(attempt = pendingAttempt) {
     if (!attempt || !session?.accessToken || recovering) return
@@ -685,7 +686,7 @@ export function PhysicalCheckoutPage() {
       storePaymentContext(order, attempt.methodCode)
       clearPhysicalCheckoutAttempt()
       setPendingAttempt(null)
-      clearPhysicalCart()
+      removePurchasedPhysicalCartItems(order.items)
       window.location.assign('/payment?flow=physical')
     } catch (failure) {
       if (failure.status === 404) {
@@ -713,7 +714,8 @@ export function PhysicalCheckoutPage() {
     }
     if (!selectedRate || !Number.isFinite(Date.parse(selectedRate.expiresAt)) ||
         Date.parse(selectedRate.expiresAt) <= Date.now()) {
-      setError('Tarif ongkir sudah kedaluwarsa. Tunggu tarif baru atau pilih layanan lain.')
+      setError('Tarif ongkir sudah kedaluwarsa. Menghitung ulang ongkir…')
+      setQuoteRevision(value => value + 1)
       return
     }
     if (!selectedPaymentCode || paymentState !== 'ready') {
@@ -758,7 +760,7 @@ export function PhysicalCheckoutPage() {
       storePaymentContext(order, selectedPaymentCode)
       clearPhysicalCheckoutAttempt()
       setPendingAttempt(null)
-      clearPhysicalCart()
+      removePurchasedPhysicalCartItems(order.items)
       try {
         const payment = await startOrderPayment(order, selectedPaymentCode)
         const redirect = isMidtransMethod(selectedPaymentCode) && midtransPaymentLink(payment?.paymentUrl)
@@ -820,6 +822,7 @@ export function PhysicalCheckoutPage() {
           {quoteState === 'error' && <p className="physical-checkout-state physical-checkout-state--error" role="alert">{quoteError}</p>}
           {quoteState === 'empty' && <p className="physical-checkout-state physical-checkout-state--warning" role="status">{quoteError}</p>}
           {quoteState === 'invalid-cart' && <p className="physical-checkout-state physical-checkout-state--warning" role="alert">Hapus item lama yang belum terhubung ke SKU, lalu tambahkan ulang dari katalog.</p>}
+          {['error', 'unavailable', 'empty'].includes(quoteState) && selected && <button type="button" className="physical-btn physical-btn--outline" onClick={() => setQuoteRevision(value => value + 1)}>Hitung ulang ongkir</button>}
           {rates.length > 0 && <div className="physical-shipping-services">
             {rates.map(rate => <button key={rate.quoteId} type="button"
               className={selectedQuoteId === rate.quoteId ? 'is-active' : ''}
