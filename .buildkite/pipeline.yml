@@ -25,13 +25,12 @@ steps:
       npm run build:all:staging
       test -s dist/index.html
       test -s dist-admin/index.html
-      for root in dist dist-admin; do
-        grep -R -F --include='*.js' 'https://api-staging.zetruv.com/api/v1' "$root" >/dev/null
-        if grep -R -E --include='*.js' 'api-dev\.zetruv\.com|api-dev\.zetruv\.dualangka\.com' "$root" >/dev/null; then
-          echo "DEV API leaked into $root" >&2
-          exit 1
-        fi
-      done
+      grep -R -F --include='*.js' 'https://api-staging.zetruv.com/api/v1' dist >/dev/null
+      grep -R -F --include='*.js' 'https://api-staging.zetruv.com/api/v1' dist-admin >/dev/null
+      if grep -R -E --include='*.js' 'api-dev\.zetruv\.com|api-dev\.zetruv\.dualangka\.com' dist dist-admin >/dev/null; then
+        echo "DEV API leaked into STAGING build" >&2
+        exit 1
+      fi
       echo "Build output sizes:"
       du -sh dist dist-admin
     timeout_in_minutes: 20
