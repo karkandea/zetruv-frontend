@@ -7,6 +7,7 @@ import {
   getPhysicalCartSubtotal,
   readPhysicalCart,
   removePhysicalCartItem,
+  removePurchasedPhysicalCartItems,
   updatePhysicalCartQuantity,
 } from './physicalCartService.js'
 
@@ -66,4 +67,19 @@ test('clearing cart removes all items', () => {
   addPhysicalCartItem(jersey('variant-m'), store)
   clearPhysicalCart(store)
   assert.deepEqual(readPhysicalCart(store), [])
+})
+
+
+test('initial add is capped by available stock', () => {
+  const store = storage()
+  addPhysicalCartItem(jersey('variant-m', { qty: 9, stockQuantity: 2 }), store)
+  assert.equal(readPhysicalCart(store)[0].qty, 2)
+})
+
+test('confirmed order removes purchased quantities without dropping later additions', () => {
+  const store = storage()
+  addPhysicalCartItem(jersey('variant-m', { qty: 4 }), store)
+  addPhysicalCartItem(jersey('variant-l', { size: 'L' }), store)
+  removePurchasedPhysicalCartItems([{ productVariantId: 'variant-m', quantity: 2 }], store)
+  assert.deepEqual(readPhysicalCart(store).map(x => [x.variantId, x.qty]), [['variant-m', 2], ['variant-l', 1]])
 })
