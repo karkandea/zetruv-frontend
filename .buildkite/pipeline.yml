@@ -1,0 +1,39 @@
+# Hosted STAGING build for Zetruv storefront and CMS.
+# Builds only; deployment is performed separately by the verified artifact deployer.
+agents:
+  queue: "linux-small"
+
+env:
+  CI: "true"
+
+steps:
+  - label: ":linux: Verify hosted Node runner"
+    command: |
+      set -euo pipefail
+      echo "Runner: $(uname -srm)"
+      echo "Node: $(node --version)"
+      echo "npm: $(npm --version)"
+      node -e 'const major = Number(process.versions.node.split(".")[0]); if (major < 20) { console.error("Node.js 20+ is required"); process.exit(1); }'
+      df -h .
+
+  - wait
+
+  - label: ":test_tube: Install and build STAGING storefront + admin"
+    command: |
+      set -euo pipefail
+      npm install --no-audit --no-fund
+      npm run build:all:staging
+      test -s dist/index.html
+      test -s dist-admin/index.html
+      grep -R -F --include='*.js' 'https://api-staging.zetruv.com/api/v1' dist >/dev/null
+      grep -R -F --include='*.js' 'https://api-staging.zetruv.com/api/v1' dist-admin >/dev/null
+      if grep -R -E --include='*.js' 'api-dev\.zetruv\.com|api-dev\.zetruv\.dualangka\.com' dist dist-admin >/dev/null; then
+        echo "DEV API leaked into STAGING build" >&2
+        exit 1
+      fi
+      echo "Build output sizes:"
+      du -sh dist dist-admin
+    timeout_in_minutes: 20
+    artifact_paths:
+      - "dist/**/*"
+      - "dist-admin/**/*"
