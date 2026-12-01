@@ -8,6 +8,7 @@ import { Check, ChevronDown, ClipboardList, Gamepad2, Home, LifeBuoy, LogIn, Log
 import { NAVBAR_COPY, NAVBAR_LANGUAGES } from '../services/navbarLanguage'
 import { setNavbarLanguage, useNavbarLanguage } from '../hooks/useNavbarLanguage'
 import { cartCount, onCartChange, readCart } from '../services/cartService'
+import { getPhysicalCartItemCount } from '../services/physicalCartService'
 import { activateCustomerCart, readCustomerSession, refreshCustomerCart, restoreCustomerSession, setCustomerSession, logoutCustomer, watchCustomerSession, CUSTOMER_EVENT } from '../services/customerCartSync'
 import { isOrderRoute } from '../services/orderRoutes'
 import { readPendingRegistration } from '../services/registrationVerification'
@@ -24,13 +25,7 @@ const productLinks = [
 ]
 
 function readPhysicalCartCount() {
-  if (typeof window === 'undefined') return 0
-  try {
-    const item = JSON.parse(window.sessionStorage.getItem('zetruv-physical-cart-v1') || 'null')
-    return item ? Number(item.qty || 1) : 0
-  } catch {
-    return 0
-  }
+  return getPhysicalCartItemCount()
 }
 
 export default function Navbar({ variant = 'default', onAuthenticated, homepageMobileMenu = false, showMobileCart = true, restoreSession = true }) {
