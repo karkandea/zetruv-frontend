@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  addPhysicalCartItem,
+  addPhysicalCartItem, savePhysicalBuyNow, readPhysicalBuyNow, clearPhysicalBuyNow,
   clearPhysicalCart,
   getPhysicalCartItemCount,
   getPhysicalCartSubtotal,
@@ -82,4 +82,16 @@ test('confirmed order removes purchased quantities without dropping later additi
   addPhysicalCartItem(jersey('variant-l', { size: 'L' }), store)
   removePurchasedPhysicalCartItems([{ productVariantId: 'variant-m', quantity: 2 }], store)
   assert.deepEqual(readPhysicalCart(store).map(x => [x.variantId, x.qty]), [['variant-m', 2], ['variant-l', 1]])
+})
+
+test('Buy Now draft is isolated from the existing cart including the same SKU', () => {
+  const store = storage()
+  addPhysicalCartItem(jersey('variant-m', { qty: 3 }), store)
+  addPhysicalCartItem(jersey('variant-l'), store)
+  savePhysicalBuyNow(jersey('variant-m'), store)
+  assert.deepEqual(readPhysicalBuyNow(store).map(x => [x.variantId, x.qty]), [['variant-m', 1]])
+  clearPhysicalBuyNow(store)
+  assert.deepEqual(readPhysicalBuyNow(store), [])
+  assert.deepEqual(readPhysicalCart(store).map(x => [x.variantId, x.qty]), [['variant-m', 3], ['variant-l', 1]])
+  assert.throws(() => savePhysicalBuyNow(jersey('variant-m', { stockQuantity: 0 }), store))
 })

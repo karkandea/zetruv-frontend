@@ -341,6 +341,8 @@ const messages = {
   viewCart: ["View Cart","Lihat Keranjang","Lihat Troli"],
   continueShopping: ["Continue Shopping","Lanjut Belanja","Teruskan Membeli-belah"],
   addToCart: ["Add to Cart","Tambah ke Keranjang","Tambah ke Troli"],
+  merchandiseCartLimit: ["Cart quantity limit reached or storage unavailable.","Batas jumlah keranjang tercapai atau penyimpanan tidak tersedia.","Had kuantiti troli dicapai atau storan tidak tersedia."],
+  merchandiseActionFailed: ["Unable to save your selection. Please try again.","Pilihan gagal disimpan. Silakan coba lagi.","Pilihan gagal disimpan. Sila cuba lagi."],
   remove: ["Remove","Hapus","Buang"],
   undo: ["Undo","Urungkan","Buat Asal"],
   reviews: ["reviews","ulasan","ulasan"],

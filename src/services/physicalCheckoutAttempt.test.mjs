@@ -48,3 +48,11 @@ test('clear removes the pending attempt', () => {
   clearPhysicalCheckoutAttempt(store)
   assert.equal(readPhysicalCheckoutAttempt(store), null)
 })
+
+test('Buy Now recovery remembers the source without changing legacy cart attempts', () => {
+  const store = storage()
+  const result = preservePhysicalCheckoutAttempt(uuid, 'MIDTRANS_OTHER_QRIS', store, 'buyNow')
+  assert.equal(result.source, 'buyNow')
+  assert.deepEqual(readPhysicalCheckoutAttempt(store), result)
+  assert.throws(() => preservePhysicalCheckoutAttempt(uuid, 'MIDTRANS_OTHER_QRIS', store))
+})

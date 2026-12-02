@@ -536,3 +536,9 @@
   .merch-mobile-sort { display: block; }
   .merch-mobile-sort .merch-sort-control { min-height: 42px; }
 }
+
+.merch-sort-menu { position: relative; flex: none; }
+.merch-sort-menu .merch-sort-control { cursor: pointer; font-size: 12px; }
+.merch-sort-menu .merch-sort-dropdown { top: calc(100% + 8px); right: 0; width: max-content; min-width: 180px; max-width: calc(100vw - 24px); padding: 8px; z-index: 45; }
+.merch-sort-menu.is-open .merch-sort-dropdown { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+.merch-sort-dropdown .nav-language-option { min-height: 44px; font-size: 12px; }
