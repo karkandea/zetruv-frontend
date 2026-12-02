@@ -148,3 +148,20 @@ export function subscribePhysicalCart(listener) {
     window.removeEventListener('storage', onStorage)
   }
 }
+
+// Buy Now uses a separate session draft, never the shopping cart.
+const BUY_NOW_KEY = 'zetruv-physical-buy-now-v1'
+export function readPhysicalBuyNow(storage) {
+  try { const item = normalizeItem(JSON.parse(getStorage(storage)?.getItem(BUY_NOW_KEY) || 'null')); return item?.variantId ? [item] : [] } catch { return [] }
+}
+export function savePhysicalBuyNow(value, storage) {
+  const item = normalizeItem(value)
+  const target = getStorage(storage)
+  if (!target || !item?.variantId || item.stockQuantity === 0) throw new Error('Invalid merchandise selection')
+  item.qty = Math.min(item.qty, item.stockQuantity ?? MAX_QUANTITY)
+  target.setItem(BUY_NOW_KEY, JSON.stringify(item))
+  return item
+}
+export function clearPhysicalBuyNow(storage) {
+  try { getStorage(storage)?.removeItem(BUY_NOW_KEY) } catch { /* storage unavailable */ }
+}

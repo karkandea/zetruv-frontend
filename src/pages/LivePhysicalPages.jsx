@@ -1,12 +1,12 @@
 import { Bone, LoadingRegion, SkeletonItems, SkeletonPanel } from '../components/Skeleton'
 import { formatCopy } from '../services/storefrontCopy'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Navbar from '../components/Navbar'
 import MerchandiseCard, { MerchandiseCardSkeletons } from '../components/MerchandiseCard'
 import ProductReviews, { ProductRating } from '../components/ProductReviews'
 import CatalogPage, { CatalogSearch } from '../components/CatalogPage'
-import { Bookmark, ArrowDownUp, ChevronDown, Minus, Plus } from 'lucide-react'
+import { Bookmark, ArrowDownUp, ChevronDown, Check, Minus, Plus } from 'lucide-react'
 import { getCatalogProduct, getCatalogProducts } from '../services/catalogService'
 import { isFavorite, toggleFavorite, subscribeFavorites } from '../services/favoritesService'
 import { addPhysicalCartItem } from '../services/physicalCartService'
@@ -16,6 +16,45 @@ const rupiah = (value) => `Rp${new Intl.NumberFormat('id-ID').format(Number(valu
 function Availability({ available }) {
   const copy = useStorefrontCopy()
   return <span className={`physical-stock physical-stock--${available ? 'ok' : 'low'}`}>{available ? copy.available2 : copy.unavailable2}</span>
+}
+
+function MerchandiseSort({ value, onChange }) {
+  const copy = useStorefrontCopy()
+  const [open, setOpen] = useState(false)
+  const root = useRef(null)
+  const trigger = useRef(null)
+  const id = useId()
+  const options = [{ value: 'newest', label: copy.catalogOrder }, { value: 'low', label: copy.lowestPrice }, { value: 'high', label: copy.highestPrice }]
+  useEffect(() => {
+    if (!open) return
+    function outside(event) { if (!root.current?.contains(event.target)) setOpen(false) }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+  function focusOption(index) { requestAnimationFrame(() => root.current?.querySelectorAll('[role="menuitemradio"]')[index]?.focus()) }
+  return <div ref={root} className={`merch-sort-menu${open ? ' is-open' : ''}`}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && open) { event.preventDefault(); setOpen(false); trigger.current?.focus() }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+      event.preventDefault()
+      const items = Array.from(root.current.querySelectorAll('[role="menuitemradio"]'))
+      const index = items.indexOf(document.activeElement)
+      if (!open) { setOpen(true); focusOption(event.key === 'ArrowUp' || event.key === 'End' ? options.length - 1 : 0); return }
+      focusOption(event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + (event.key === 'ArrowUp' ? -1 : 1) + options.length) % options.length)
+    }}>
+    <button ref={trigger} type="button" className="merch-sort-control" aria-label={`${copy.sortMerchandise}: ${options.find(o => o.value === value)?.label}`}
+      aria-haspopup="menu" aria-expanded={open} aria-controls={id}
+      onClick={() => { setOpen(!open); if (!open) focusOption(options.findIndex(o => o.value === value)) }}>
+      <ArrowDownUp size={17} aria-hidden="true" /><span>{options.find(o => o.value === value)?.label}</span><ChevronDown size={15} aria-hidden="true" />
+    </button>
+    <div id={id} className="cart-dropdown merch-sort-dropdown" role="menu" aria-label={copy.sortMerchandise} hidden={!open}>
+      {options.map(option => <button key={option.value} type="button" className="nav-language-option" role="menuitemradio" aria-checked={value === option.value}
+        onClick={() => { onChange(option.value); setOpen(false); trigger.current?.focus() }}>
+        <span>{option.label}</span>{value === option.value && <Check size={16} className="nav-language-option__check" aria-hidden="true" />}
+      </button>)}
+    </div>
+  </div>
 }
 
 export function LivePhysicalCatalogPage() {
@@ -45,15 +84,7 @@ export function LivePhysicalCatalogPage() {
     event.preventDefault()
   }
 
-  const sortControl = <label className="merch-sort-control">
-    <ArrowDownUp size={17} aria-hidden="true" />
-    <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label={copy.sortMerchandise}>
-      <option value="newest">{copy.catalogOrder}</option>
-      <option value="low">{copy.lowestPrice}</option>
-      <option value="high">{copy.highestPrice}</option>
-    </select>
-    <ChevronDown size={15} aria-hidden="true" />
-  </label>
+  const sortControl = <MerchandiseSort value={sort} onChange={setSort} />
 
   return (
     <CatalogPage browseLanding activeKind="Merchandise" query={query} onQueryChange={setQuery} onSubmit={search} tabletSearchAction={sortControl}>

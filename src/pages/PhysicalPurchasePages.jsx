@@ -8,7 +8,7 @@ import { apiRequest } from '../api/httpClient'
 import AuthModal from '../components/AuthModal'
 import { readCustomerSession, setCustomerSession } from '../services/customerCartSync'
 import {
-  removePurchasedPhysicalCartItems, getPhysicalCartItemCount,
+  removePurchasedPhysicalCartItems, getPhysicalCartItemCount, readPhysicalBuyNow, clearPhysicalBuyNow,
   getPhysicalCartSubtotal, readPhysicalCart as readPhysicalCartItems,
   removePhysicalCartItem, subscribePhysicalCart,
   updatePhysicalCartQuantity, writePhysicalCart as writePhysicalCartItems,
@@ -553,8 +553,10 @@ export function PhysicalCartPage() {
 
 export function PhysicalCheckoutPage() {
   const copy = useStorefrontCopy()
-  const session = readCustomerSession()
-  const [items, setItems] = useState(() => readPhysicalCart())
+  const [session, setSession] = useState(readCustomerSession)
+  const [authMode, setAuthMode] = useState(null)
+  const buyNow = new URLSearchParams(window.location.search).get('buyNow') === '1'
+  const [items, setItems] = useState(() => buyNow ? readPhysicalBuyNow() : readPhysicalCart())
   const [addresses, setAddresses] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [rates, setRates] = useState([])
@@ -572,7 +574,7 @@ export function PhysicalCheckoutPage() {
   const [recovering, setRecovering] = useState(false)
   const idempotencyRef = useRef({ fingerprint: '', key: '' })
 
-  useEffect(() => subscribePhysicalCart(() => setItems(readPhysicalCart())), [])
+  useEffect(() => buyNow ? undefined : subscribePhysicalCart(() => setItems(readPhysicalCart())), [buyNow])
   const itemsSignature = items.map(item => String(item.variantId || 'legacy') + ':' + item.qty).join('|')
   const selected = addresses?.find(address => address.id === selectedId)
   const selectedRate = rates.find(rate => rate.quoteId === selectedQuoteId)
@@ -686,7 +688,8 @@ export function PhysicalCheckoutPage() {
       storePaymentContext(order, attempt.methodCode)
       clearPhysicalCheckoutAttempt()
       setPendingAttempt(null)
-      removePurchasedPhysicalCartItems(order.items)
+      if (attempt.source === 'buyNow') clearPhysicalBuyNow()
+      else removePurchasedPhysicalCartItems(order.items)
       window.location.assign('/payment?flow=physical')
     } catch (failure) {
       if (failure.status === 404) {
@@ -743,7 +746,7 @@ export function PhysicalCheckoutPage() {
 
     setSubmitting(true)
     try {
-      const attempt = preservePhysicalCheckoutAttempt(idempotencyRef.current.key, selectedPaymentCode)
+      const attempt = preservePhysicalCheckoutAttempt(idempotencyRef.current.key, selectedPaymentCode, undefined, buyNow ? 'buyNow' : 'cart')
       setPendingAttempt(attempt)
       const order = await createVerifiedCheckoutOrder({
         customerName: session.customer?.name || selected.recipientName,
@@ -760,7 +763,8 @@ export function PhysicalCheckoutPage() {
       storePaymentContext(order, selectedPaymentCode)
       clearPhysicalCheckoutAttempt()
       setPendingAttempt(null)
-      removePurchasedPhysicalCartItems(order.items)
+      if (buyNow) clearPhysicalBuyNow()
+      else removePurchasedPhysicalCartItems(order.items)
       try {
         const payment = await startOrderPayment(order, selectedPaymentCode)
         const redirect = isMidtransMethod(selectedPaymentCode) && midtransPaymentLink(payment?.paymentUrl)
@@ -795,7 +799,7 @@ export function PhysicalCheckoutPage() {
               <h2 id="shipping-address-title"><MapPin size={21}/> Alamat pengiriman</h2>
               <a href="/account/addresses/add">+ Tambah alamat</a>
             </div>
-            {!session ? <p>Masuk untuk memilih alamat pengiriman.</p>
+            {!session ? <div><p>Masuk untuk memilih alamat pengiriman.</p><button type="button" className="physical-btn physical-btn--primary" onClick={() => setAuthMode('login')}>{copy.logInToCheckOut}</button></div>
               : error && !addresses ? <p role="alert">{error}</p>
               : addresses === null ? <p role="status">Memuat alamat tersimpan…</p>
               : addresses.length === 0 ? <div className="physical-shipping-addresses__empty">
@@ -880,6 +884,8 @@ export function PhysicalCheckoutPage() {
         </aside>
       </div>}
     </main>
+    {authMode && <AuthModal mode={authMode} onModeChange={setAuthMode} onClose={() => setAuthMode(null)}
+      onAuthenticated={response => { setCustomerSession(response); setSession(readCustomerSession()); setAuthMode(null) }} />}
   </div>
 }
 
