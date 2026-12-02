@@ -123,9 +123,9 @@ export default function MerchandiseCard({ product }) {
     </a>
     <div className="merch-card__actions">
       <button type="button" className="physical-btn physical-btn--outline" disabled={unavailable || busy}
-        onClick={event => start('cart', event)}>{copy.addToCart}</button>
+        aria-label={copy.addToCart} onClick={event => start('cart', event)}><span className="merch-cta--regular">{copy.merchandiseCartShort}</span><span className="merch-cta--compact">{copy.merchandiseCartCompact}</span></button>
       <button type="button" className="physical-btn physical-btn--primary" disabled={unavailable || busy}
-        onClick={event => start('buy', event)}>{copy.buyNow}</button>
+        aria-label={copy.buyNow} onClick={event => start('buy', event)}><span className="merch-cta--regular">{copy.buyNow}</span><span className="merch-cta--compact">{copy.merchandiseBuyCompact}</span></button>
     </div>
     {notice && <p className="merch-card__notice" role="status">{notice} <a href="/cart?flow=physical">{copy.viewCart}</a></p>}
     {action && <dialog ref={dialogRef} className="nav-help-dialog merch-variant-dialog" aria-labelledby={titleId}

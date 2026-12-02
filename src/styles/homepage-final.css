@@ -20,25 +20,6 @@
   width: 52.071px;
 }
 
-.site-shell--homepage-final {
-  --home-header-control-height: 45px;
-}
-
-.site-shell--homepage-final .searchbox {
-  height: var(--home-header-control-height);
-}
-
-/* Keep the visible desktop controls on the same sizing token as search.
-   Mobile uses its existing 44px cart and hamburger targets. */
-@media (min-width: 1025px) {
-  .site-shell--homepage-final .navbar__quick-actions :is(.nav-language-trigger, .nav-cart-trigger) {
-    box-sizing: border-box;
-    height: var(--home-header-control-height);
-    min-height: var(--home-header-control-height);
-    min-width: var(--home-header-control-height);
-  }
-}
-
 .site-shell--homepage-final .navlinks {
   gap: 35px;
 }
@@ -1413,21 +1394,17 @@
 
 .site-shell--homepage-final .navlinks > a:focus-visible,
 .site-shell--homepage-final .nav-product-menu > a:focus-visible,
-.site-shell--homepage-final .nav-pill:focus-visible,
-.site-shell--homepage-final .auth-actions .btn:focus-visible,
-.site-shell--homepage-final .searchbox:focus-within {
+.site-shell--homepage-final .auth-actions .btn:focus-visible {
   outline: 2px solid #a0b2ff;
   outline-offset: 2px;
 }
 
-.site-shell--homepage-final .nav-pill:hover,
 .site-shell--homepage-final .auth-actions .btn:hover {
   border-color: rgba(255,255,255,.45);
   background: rgba(255,255,255,.11);
   transform: translateY(-1px);
 }
 
-.site-shell--homepage-final .nav-pill:active,
 .site-shell--homepage-final .auth-actions .btn:active {
   transform: translateY(0) scale(.97);
   background: rgba(255,255,255,.16);
