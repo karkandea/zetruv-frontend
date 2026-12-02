@@ -20,8 +20,23 @@
   width: 52.071px;
 }
 
+.site-shell--homepage-final {
+  --home-header-control-height: 45px;
+}
+
 .site-shell--homepage-final .searchbox {
-  height: 45px;
+  height: var(--home-header-control-height);
+}
+
+/* Keep the visible desktop controls on the same sizing token as search.
+   Mobile uses its existing 44px cart and hamburger targets. */
+@media (min-width: 1025px) {
+  .site-shell--homepage-final .navbar__quick-actions :is(.nav-language-trigger, .nav-cart-trigger) {
+    box-sizing: border-box;
+    height: var(--home-header-control-height);
+    min-height: var(--home-header-control-height);
+    min-width: var(--home-header-control-height);
+  }
 }
 
 .site-shell--homepage-final .navlinks {

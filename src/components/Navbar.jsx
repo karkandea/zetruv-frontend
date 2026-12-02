@@ -28,7 +28,7 @@ function readPhysicalCartCount() {
   return getPhysicalCartItemCount()
 }
 
-export default function Navbar({ variant = 'default', onAuthenticated, homepageMobileMenu = false, showMobileCart = true, restoreSession = true }) {
+export default function Navbar({ variant = 'default', onAuthenticated, homepageMobileMenu = false, showMobileCart = true, restoreSession = true, directAccountLink = false }) {
   const copy = useStorefrontCopy()
   const [isProductOpen, setIsProductOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -371,7 +371,15 @@ export default function Navbar({ variant = 'default', onAuthenticated, homepageM
             </div>
           </div>
         </div>
-        {verifiedSession && (
+        {verifiedSession && directAccountLink && (
+          <div className="nav-account">
+            <a className="nav-account__trigger" href="/account/edit" aria-label={t.account}
+              onClick={() => selectNav('account')}>
+              <span className="nav-account__avatar" aria-hidden="true">{accountInitial}</span>
+            </a>
+          </div>
+        )}
+        {verifiedSession && !directAccountLink && (
           <div ref={accountMenuRef} className="nav-account" onBlur={(event) => {
             if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsAccountOpen(false)
           }}>
