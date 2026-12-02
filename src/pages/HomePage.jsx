@@ -83,6 +83,7 @@ export default function HomePage() {
       <Navbar
         variant={session ? 'homeLoggedIn' : 'default'}
         homepageMobileMenu
+        directAccountLink
         onAuthenticated={() => setSession(readCustomerSession())}
       />
       <main>
