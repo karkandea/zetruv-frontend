@@ -2,6 +2,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
   width: 100%;
   min-width: 0;
   overflow: hidden;
@@ -124,7 +125,7 @@
 }
 
 .merch-card__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 10px 10px; margin-top: auto; }
-.merch-card__actions .physical-btn { min-height: 44px; min-width: 0; padding: 5px 4px; text-align: center; font-size: 11px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; }
+.merch-card__actions .physical-btn { min-height: 44px; min-width: 0; padding: 5px 4px; text-align: center; font-size: 11px; line-height: 1.3; white-space: nowrap; }
 .merch-card__actions .physical-btn:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
 .merch-card__notice { margin: 0 10px 10px; color: #18653f; font-size: 11px; }
 .merch-card__notice a { text-decoration: underline; }
@@ -133,3 +134,11 @@
 .merch-variant-dialog .merch-variant-confirm { width: 100%; margin-top: 16px; }
 .merch-variant-dialog::backdrop { background: #05031880; }
 @media (max-width: 600px) { .merch-card__actions { padding-inline: 8px; gap: 5px; } }
+
+/* Use short copy on cards rather than reducing the button's touch target. */
+.merch-card__actions .merch-cta--compact { display: none; }
+@container (max-width: 190px) {
+  .merch-card__actions .merch-cta--regular { display: none; }
+  .merch-card__actions .merch-cta--compact { display: inline; }
+  .merch-card__actions { padding-inline: 6px; gap: 4px; }
+}

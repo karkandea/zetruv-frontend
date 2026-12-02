@@ -1,6 +1,7 @@
 .navbar {
   --navbar-logo-width: 88px;
   --navbar-top-gap: 16px;
+  --navbar-control-height: 45px;
 }
 
 .navbar .navbar__top {
@@ -230,3 +231,33 @@
 
 .nav-account__identity:hover { background: #eef0ff; }
 .navbar--homepage-mobile .navbar__mobile-account-summary:hover { background: rgba(255,255,255,.10); border-radius: 10px; }
+
+/* Shared storefront header sizing; mobile cart/search retain their compact controls. */
+@media (min-width: 1025px) {
+  .navbar .navbar-searchbox,
+  .navbar .navbar__quick-actions :is(.nav-language-trigger, .nav-cart-trigger) {
+    height: var(--navbar-control-height);
+    min-height: var(--navbar-control-height);
+  }
+  .navbar .navbar__quick-actions :is(.nav-language-trigger, .nav-cart-trigger) {
+    min-width: var(--navbar-control-height);
+    box-sizing: border-box;
+  }
+  .navbar .navbar__quick-actions :is(.nav-language-menu, .nav-cart-menu) > .cart-dropdown {
+    top: calc(100% + 8px);
+  }
+  .navbar .navbar__quick-actions .nav-pill:hover {
+    border-color: rgba(255,255,255,.45);
+    background: rgba(255,255,255,.11);
+    transform: translateY(-1px);
+  }
+  .navbar .navbar__quick-actions .nav-pill:active {
+    transform: translateY(0) scale(.97);
+    background: rgba(255,255,255,.16);
+  }
+}
+.navbar .navbar__quick-actions .nav-pill:focus-visible,
+.navbar .navbar-searchbox:focus-within {
+  outline: 2px solid var(--lavender);
+  outline-offset: 2px;
+}
