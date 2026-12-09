@@ -1,6 +1,7 @@
 import { confirmCatalogImpact } from './catalogImpact'
 import { AdminInteraction, confirmAdmin, discardAdminChanges, useAdminDirty, approveAdminNavigation, hasAdminDirty, AdminListState, AdminDirtyScope, useAdminDraft } from './AdminInteraction'
 import ProductReadiness from './ProductReadiness'
+import PaymentGatewaySettings from './PaymentGatewaySettings'
 import { AdminForm, AdminField as Field } from './AdminForm'
 import { cloneElement, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cmsRequest, getAdminSession, loginAdmin, logoutAdmin } from './api'
@@ -897,6 +898,7 @@ function SitePage() {
     <PageHeader title="Pengaturan" description="Kelola informasi dan pengaturan toko." />
     <ErrorBox error={error} /><Notice message={notice} />
     {loading&&!data.settings?<AdminListState loading/>:error&&!data.settings?<AdminListState error={error} onRetry={load}/>:null}{data.settings && <SiteSettingsForm item={data.settings} onSave={updateSettings} />}
+    <PaymentGatewaySettings revision={data.payments} />
     <div className="admin-settings-grid">
       <CollectionEditor title="Footer links" items={data.footer} fields={footerFields} onCreate={(body) => mutate('/site/footer-links', 'POST', body)} onUpdate={(id, body) => mutate(`/site/footer-links/${id}`, 'PUT', body)} onDelete={async (item) => (await confirmAdmin(`Delete ${item.label}?`)) && mutate(`/site/footer-links/${item.id}`, 'DELETE')} />
       <CollectionEditor title="Social links" items={data.socials} fields={socialFields} onCreate={(body) => mutate('/site/social-links', 'POST', body)} onUpdate={(id, body) => mutate(`/site/social-links/${id}`, 'PUT', body)} onDelete={async (item) => (await confirmAdmin(`Delete ${item.platform}?`)) && mutate(`/site/social-links/${item.id}`, 'DELETE')} />
