@@ -12,14 +12,14 @@ import CheckoutPage from './pages/CheckoutPage'
 import PaymentPage from './pages/PaymentPage'
 import SharedOrderStatusPage from './pages/SharedOrderStatusPage'
 import { PhysicalCartPage, PhysicalCheckoutPage, PhysicalPaymentPage, PhysicalOrderTrackingPage } from './pages/PhysicalPurchasePages'
-import { LivePhysicalCatalogPage, LivePhysicalProductPage } from './pages/LivePhysicalPages'
+import { LivePhysicalProductPage } from './pages/LivePhysicalPages'
 import { ArticlesPage, ArticleDetailPage } from './pages/ArticlePages'
 import { AccountEditProfilePage, AccountPasswordPage, AccountAddressesPage, AccountAddressFormPage, AccountFavoritesPage } from './pages/AccountPages'
 import CustomerOrdersPage, { RequireOrderSession } from './pages/CustomerOrdersPage'
 import Navbar from './components/Navbar'
 import VerifyEmailPage from './pages/VerifyEmailPage'
 import { isOrderRoute } from './services/orderRoutes'
-import { GameAccountsPage, GameAccountListingPage, GameAccountDetailPage } from './pages/GameAccountPublicPages'
+import { GameAccountListingPage, GameAccountDetailPage } from './pages/GameAccountPublicPages'
 import {
   GameAccountCartPage,
   GameAccountCheckoutPage,
@@ -87,7 +87,7 @@ function StorefrontRoute({ path }) {
   if (path === '/checkout' && flow === 'account') return <GameAccountCheckoutPage />
   if (path === '/payment' && flow === 'account') return <GameAccountPaymentPage />
 
-  if (path === '/merchandise') return <LivePhysicalCatalogPage />
+  if (path === '/merchandise') return <SearchPage />
   const physicalProductMatch = path.match(/^\/merchandise\/([^/]+)$/)
   if (physicalProductMatch) return <LivePhysicalProductPage slug={decodeURIComponent(physicalProductMatch[1])} />
   if (path === '/cart' && flow === 'physical') return <PhysicalCartPage />
@@ -109,7 +109,7 @@ function StorefrontRoute({ path }) {
 
   const accountListingMatch = path.match(/^\/game-accounts\/([^/]+)$/)
   if (accountListingMatch) return <GameAccountListingPage gameSlug={decodeURIComponent(accountListingMatch[1])} />
-  if (path === '/game-accounts') return <GameAccountsPage />
+  if (path === '/game-accounts') return <SearchPage />
 
   const voucherProductMatch = path.match(/^\/product\/voucher\/([^/]+)$/)
   if (voucherProductMatch) return <SpecialProductPage type="voucher" slug={decodeURIComponent(voucherProductMatch[1])} />

@@ -1,5 +1,7 @@
 // Customer-facing interface text. Product and editorial content comes from the API.
 const messages = {
+  searchMerchandise: ["Search merchandise","Cari merchandise","Cari barangan"],
+  catalogLoadRetry: ["Could not load the catalog. Please try again.","Katalog gagal dimuat. Silakan coba lagi.","Katalog gagal dimuatkan. Sila cuba lagi."],
   accountCatalogEmptyTitle: ["No game accounts available yet","Belum ada akun game","Belum ada akaun permainan"],
   accountCatalogEmptyHint: ["Browse other game products while you wait for new listings.","Sambil menunggu akun baru, jelajahi produk game lainnya.","Sementara menunggu akaun baharu, terokai produk permainan lain."],
   accountCatalogLoadError: ["Could not load game accounts","Akun game gagal dimuat","Akaun permainan gagal dimuatkan"],

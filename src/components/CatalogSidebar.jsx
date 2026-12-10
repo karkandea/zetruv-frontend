@@ -27,7 +27,7 @@ export default function CatalogSidebar({ activeKind, definitions, loginMode = fa
             <span>{definition?.label || copy[label]}</span>
             {active && <i aria-hidden="true" />}
           </>
-          return onCategoryChange && kind !== 'Merchandise' && kind !== 'GameAccount'
+          return onCategoryChange
             ? <button key={kind} type="button" className={className} aria-pressed={active} onClick={() => onCategoryChange(kind)}>{content}</button>
             : <a key={kind} className={className} href={href} aria-current={active ? 'page' : undefined}>{content}</a>
         })}
