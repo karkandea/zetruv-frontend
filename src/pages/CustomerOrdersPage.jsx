@@ -291,7 +291,7 @@ function VoucherCodes({ orderId, itemId, token }) {
   </div>
 }
 
-function CustomerInvoice({ order, token, onRefresh }) {
+export function CustomerInvoice({ order, token, onRefresh }) {
   const copy = useStorefrontCopy()
   const language = useNavbarLanguage()
   const [busy, setBusy] = useState(null)

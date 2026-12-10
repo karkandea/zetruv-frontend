@@ -8,6 +8,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { AlertCircle, ArrowLeft, CheckCircle2, Clock3, ExternalLink, RefreshCw, ShieldCheck, Package } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import { apiRequest } from '../api/httpClient'
+import { CustomerInvoice } from './CustomerOrdersPage'
 import { restoreCustomerSession, readCustomerSession } from '../services/customerCartSync'
 import {
   getCheckoutPaymentOptions, getOrderPaymentStatus, refreshOrderPaymentStatus, startOrderPayment,
@@ -35,6 +36,32 @@ const statusText = {
   Cancelled: ['orderCancelled','thisOrderCanTBePaidAgain'],
 }
 const isDev = import.meta.env.MODE === 'dev'
+
+// Payment status alone does not grant access to the private invoice.
+function PaymentSuccessInvoice({ orderId }) {
+  const [revision, setRevision] = useState(0)
+  const [owned, setOwned] = useState(null)
+  const refresh = useCallback(() => setRevision(v => v + 1), [])
+  useEffect(() => {
+    const controller = new AbortController()
+    ;(async () => {
+      if (!readCustomerSession()?.accessToken) await restoreCustomerSession()
+      const token = readCustomerSession()?.accessToken
+      if (!token || controller.signal.aborted) return
+      const order = await apiRequest('/me/orders/' + encodeURIComponent(orderId), {
+        cache: 'no-store', signal: controller.signal, headers: { Authorization: 'Bearer ' + token },
+      })
+      if (!controller.signal.aborted && order.id === orderId && order.paymentState === 'Paid' &&
+          readCustomerSession()?.accessToken === token) setOwned({ order, token })
+      else if (!controller.signal.aborted) setOwned(null)
+    })().catch(() => { if (!controller.signal.aborted) setOwned(null) })
+    return () => controller.abort()
+  }, [orderId, revision])
+  if (!owned || owned.order.id !== orderId || readCustomerSession()?.accessToken !== owned.token) return null
+  return <div style={{ marginTop: 16 }}>
+    <CustomerInvoice order={owned.order} token={owned.token} onRefresh={refresh} />
+  </div>
+}
 
 export default function PaymentPage() {
   const copy = useStorefrontCopy()
@@ -283,6 +310,7 @@ export default function PaymentPage() {
                 {state === 'Paid' && <a href={`/account/orders/${context.orderId}`}>{copy.viewOrderStatus}</a>}
               </div>
             </>}
+          {state === 'Paid' && <PaymentSuccessInvoice key={context.orderId} orderId={context.orderId} />}
         </section>
 
         <aside className="payment-session-card payment-session-summary">
