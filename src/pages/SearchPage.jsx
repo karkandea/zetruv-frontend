@@ -4,12 +4,14 @@ import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useMemo, useState } from 'react'
 import Navbar from '../components/Navbar'
 import BrowseMobileControls from '../components/BrowseMobileControls'
+import { CatalogSearch } from '../components/CatalogPage'
+import MerchandiseCard, { MerchandiseCardSkeletons } from '../components/MerchandiseCard'
 import CatalogSidebar from '../components/CatalogSidebar'
 import SupportChat from '../components/SupportChat'
 import { searchAssets } from '../data/searchAssets'
-import { getCatalogCategories, getCatalogProducts, getCompleteCategoryProducts } from '../services/catalogService'
+import { getCatalogCategories, getCatalogGames, getCatalogProducts, getCompleteCategoryProducts } from '../services/catalogService'
 import { isFavorite, readFavorites, setFavorite, subscribeFavorites, toggleFavorite } from '../services/favoritesService'
-import { Bookmark, ImageOff, Search } from 'lucide-react'
+import { Bookmark, ImageOff } from 'lucide-react'
 import CategoryIcon from '../components/CategoryIcon'
 import { assets } from '../data/assets'
 import { groupedBrowseKinds, groupGameProducts } from '../services/gameDiscovery'
@@ -282,8 +284,16 @@ function orderBrowseProducts(items) {
   return ordered
 }
 
+function categoryPath(kind) {
+  if (kind === 'Merchandise') return '/merchandise'
+  if (kind === 'GameAccount') return '/game-accounts'
+  return kind === 'TopUpGame' ? '/search' : '/search?kind=' + encodeURIComponent(kind)
+}
+
 function initialKind(mode) {
   if (mode === 'login') return 'TopUpLogin'
+  if (window.location.pathname === '/merchandise') return 'Merchandise'
+  if (window.location.pathname === '/game-accounts') return 'GameAccount'
   const requested = new URLSearchParams(window.location.search).get('kind')
   return CATEGORY_ORDER.includes(requested) ? requested : 'TopUpGame'
 }
@@ -299,14 +309,14 @@ export default function SearchPage({ mode = 'player-id' }) {
   const copy = useStorefrontCopy()
   const isLoginMode = mode === 'login'
   const rawInitialQuery = new URLSearchParams(window.location.search).get('q') || ''
-  const initialQuery = rawInitialQuery.trim().length >= 3 ? rawInitialQuery : ''
+  const initialQuery = rawInitialQuery.trim().length >= 3 ? rawInitialQuery.trim() : ''
   const [query, setQuery] = useState(rawInitialQuery)
   const [submittedQuery, setSubmittedQuery] = useState(initialQuery)
   const [activeKind, setActiveKind] = useState(() => initialKind(mode))
   // /search?q=... is an all-category search, whereas ?kind=... is a category filter.
   const [globalResults, setGlobalResults] = useState(() =>
     !isLoginMode && initialQuery.length >= 3 &&
-    !new URLSearchParams(window.location.search).has('kind'))
+    !new URLSearchParams(window.location.search).has('kind') && !['/game-accounts','/merchandise'].includes(window.location.pathname))
   const [activeLetter, setActiveLetter] = useState('M')
   const [letterFiltering, setLetterFiltering] = useState(false)
   const [categories, setCategories] = useState([])
@@ -315,11 +325,31 @@ export default function SearchPage({ mode = 'player-id' }) {
   const [loadingProducts, setLoadingProducts] = useState(true)
   const [catalogError, setCatalogError] = useState('')
   const [supportOpen, setSupportOpen] = useState(false)
+  const [sort, setSort] = useState('newest')
+  const [retry, setRetry] = useState(0)
+  const specialAccount = !globalResults && activeKind === 'GameAccount'
+  const specialMerch = !globalResults && activeKind === 'Merchandise'
   const [removedFavorite, setRemovedFavorite] = useState(null)
 
   const groupBrowse = !globalResults && !submittedQuery && groupedBrowseKinds.includes(activeKind)
   const trimmedQuery = query.trim()
   const queryTooShort = trimmedQuery.length > 0 && trimmedQuery.length < 3
+
+  useEffect(() => {
+    function restoreBrowse() {
+      const next = initialKind(mode)
+      const params = new URLSearchParams(window.location.search)
+      const q = params.get('q') || ''
+      const global = !isLoginMode && q.trim().length >= 3 && !params.has('kind') &&
+        !['/merchandise','/game-accounts'].includes(window.location.pathname)
+      setActiveKind(next);setGlobalResults(global);setQuery(q)
+      setSubmittedQuery(q.trim().length >= 3 ? q.trim() : '')
+      setRemovedFavorite(null)
+      setLetterFiltering(false);setSort('newest');setRetry(0)
+    }
+    window.addEventListener('popstate', restoreBrowse)
+    return () => window.removeEventListener('popstate', restoreBrowse)
+  }, [mode,isLoginMode])
 
   useEffect(() => {
     let cancelled = false
@@ -346,13 +376,13 @@ export default function SearchPage({ mode = 'player-id' }) {
       const url = new URL(window.location.href)
       if (next) url.searchParams.set('q', next)
       else url.searchParams.delete('q')
-      if (globalResults || (activeKind === 'TopUpGame' && !next)) url.searchParams.delete('kind')
+      if (globalResults || specialAccount || specialMerch || (activeKind === 'TopUpGame' && !next)) url.searchParams.delete('kind')
       else url.searchParams.set('kind', activeKind)
       window.history.replaceState({}, '', `${url.pathname}${url.search}`)
     }, 350)
 
     return () => window.clearTimeout(timer)
-  }, [query, activeKind, globalResults])
+  }, [query, activeKind, globalResults, specialAccount, specialMerch])
 
   useEffect(() => {
     let cancelled = false
@@ -361,11 +391,14 @@ export default function SearchPage({ mode = 'player-id' }) {
     async function loadProducts() {
       setLoadingProducts(true)
       setCatalogError('')
+      setProducts([])
 
       try {
-        const items = groupBrowse
-          ? await getCompleteCategoryProducts(activeKind, {signal:controller.signal})
-          : (await getCatalogProducts({ kind: globalResults ? undefined : activeKind, search: submittedQuery, pageSize: 50, signal:controller.signal })).items || []
+        const items = specialAccount
+          ? (await getCatalogGames({kind:'GameAccount',signal:controller.signal,browseCache:!retry})).filter(game => (game.name + ' ' + (game.publisher || '')).toLowerCase().includes(submittedQuery.toLowerCase())).map(game => ({...game,kind:'GameAccount',thumbnailUrl:game.imageUrl}))
+          : groupBrowse || specialMerch || submittedQuery
+            ? await getCompleteCategoryProducts(globalResults ? undefined : activeKind, {signal:controller.signal,search:submittedQuery,browseCache:!submittedQuery && !retry})
+            : (await getCatalogProducts({kind:globalResults ? undefined : activeKind,search:submittedQuery,pageSize:50,signal:controller.signal,browseCache:!retry})).items || []
         if (!cancelled) setProducts(items)
       } catch (error) {
         if (!cancelled) {
@@ -379,7 +412,7 @@ export default function SearchPage({ mode = 'player-id' }) {
 
     loadProducts()
     return () => { cancelled = true; controller.abort() }
-  }, [activeKind, submittedQuery, globalResults, groupBrowse])
+  }, [activeKind, submittedQuery, globalResults, groupBrowse, specialAccount, specialMerch, retry])
 
   const categoryDefinitions = useMemo(() => CATEGORY_ORDER.map((kind) => {
     const presentation = CATEGORY_PRESENTATION[kind]
@@ -389,9 +422,7 @@ export default function SearchPage({ mode = 'player-id' }) {
     return {
       ...category,
       key: presentation.key,
-      label: ['GameAccount', 'GameItem', 'Merchandise'].includes(kind)
-        ? copy[presentation.browseLabel]
-        : apiCategory?.name || copy[isLoginMode ? presentation.loginLabel : presentation.browseLabel],
+      label: copy[presentation.loginLabel],
       icon: category.iconUrl || presentation.icon,
     }
   }), [categories, isLoginMode, copy])
@@ -412,7 +443,13 @@ export default function SearchPage({ mode = 'player-id' }) {
 
   const browseProducts = useMemo(() => orderBrowseProducts(filteredProducts), [filteredProducts])
   const browsePrimaryProducts = useMemo(() => browseProducts.slice(0, 6), [browseProducts])
-  const browseMoreProducts = useMemo(() => browseProducts.slice(6, groupBrowse ? undefined : 12), [browseProducts,groupBrowse])
+  const browseMoreProducts = useMemo(() => browseProducts.slice(6, groupBrowse || submittedQuery ? undefined : 12), [browseProducts,groupBrowse,submittedQuery])
+  const merchandiseProducts = useMemo(() => {
+    const rows = [...filteredProducts]
+    if (sort === 'low') rows.sort((a,b)=>(a.minPrice ?? Infinity)-(b.minPrice ?? Infinity))
+    if (sort === 'high') rows.sort((a,b)=>(b.minPrice ?? -Infinity)-(a.minPrice ?? -Infinity))
+    return rows
+  }, [filteredProducts,sort])
   const popularIds = useMemo(() => new Set(popularProducts.map((product) => product.id)), [popularProducts])
   const moreProducts = useMemo(() => filteredProducts.filter((product) => !popularIds.has(product.id)).slice(0, groupBrowse ? undefined : 12), [filteredProducts, popularIds,groupBrowse])
 
@@ -438,26 +475,15 @@ export default function SearchPage({ mode = 'player-id' }) {
   }
 
   function handleCategory(kind) {
-    if (kind === 'Merchandise') {
-      window.location.href = '/merchandise'
+    if (isLoginMode && kind !== 'TopUpLogin') {
+      window.location.href = categoryPath(kind)
       return
     }
-    if (kind === 'GameAccount') {
-      window.location.href = '/game-accounts'
-      return
-    }
-
-    setActiveKind(kind)
-    setGlobalResults(false)
-    setLetterFiltering(false)
-    setRemovedFavorite(null)
-    setCatalogError('')
-    const url = new URL(window.location.href)
-    url.pathname = '/search'
-    if (kind === 'TopUpGame' && query.trim().length < 3) url.searchParams.delete('kind')
-    else url.searchParams.set('kind', kind)
-    if (query.trim().length < 3) url.searchParams.delete('q')
-    window.history.pushState({}, '', `${url.pathname}${url.search}`)
+    if (kind === activeKind && !globalResults) return
+    setProducts([]); setLoadingProducts(true); setQuery(''); setSubmittedQuery('')
+    setActiveKind(kind); setGlobalResults(false); setLetterFiltering(false)
+    setRemovedFavorite(null); setCatalogError(''); setSort('newest'); setRetry(0)
+    window.history.pushState({}, '', categoryPath(kind))
   }
 
   const loading = loadingCatalog || loadingProducts
@@ -477,7 +503,7 @@ export default function SearchPage({ mode = 'player-id' }) {
           : 'results'
 
   return (
-    <div className={`search-site-shell${isLoginMode ? ' search-site-shell--login' : ''}`}>
+    <div className={`search-site-shell${isLoginMode ? ' search-site-shell--login' : ' catalog-unified-shell'}`}>
       <Navbar variant={isLoginMode ? 'loginCatalog' : 'default'} homepageMobileMenu={!isLoginMode} showMobileCart={!isLoginMode} />
 
       <main className={`search-page${isLoginMode ? ' search-page--login' : ' search-page--browse'}`}>
@@ -494,7 +520,7 @@ export default function SearchPage({ mode = 'player-id' }) {
             </>
           )}
 
-          <section className={`search-catalog${isLoginMode ? '' : ' search-catalog--browse'}${showFavorites ? ' search-catalog--with-favorites' : ''}`} aria-label={copy.browseZetruvCategories}>
+          <section className={`search-catalog${isLoginMode ? '' : ' search-catalog--browse search-catalog--with-favorites'}`} aria-label={copy.browseZetruvCategories}>
             {!isLoginMode && (
               <BrowseMobileControls
                 activeKind={globalResults ? undefined : activeKind}
@@ -502,7 +528,7 @@ export default function SearchPage({ mode = 'player-id' }) {
                 onQueryChange={setQuery}
                 onSubmit={handleSearch}
                 onCategoryChange={handleCategory}
-                showSearch={!showFavorites}
+                showSearch={false}
               />
             )}
             <CatalogSidebar
@@ -513,27 +539,18 @@ export default function SearchPage({ mode = 'player-id' }) {
               onSupport={() => setSupportOpen(true)}
             />
 
-            <div className={`search-catalog__content${isLoginMode ? '' : ' search-catalog__content--browse'}`}>
+            <div className={`search-catalog__content${isLoginMode ? '' : ' search-catalog__content--browse catalog-content'}`}>
+              <div className="catalog-unified-tools">
+                <CatalogSearch unified browse={!isLoginMode} label={specialMerch ? copy.searchMerchandise : specialAccount ? copy.searchGamesOrCategories : copy.searchGamesOrProducts} query={query} onQueryChange={setQuery} onSubmit={handleSearch} disabled={queryTooShort} />
+                {specialMerch && <select className="catalog-sort" aria-label={copy.sortMerchandise} value={sort} onChange={e=>setSort(e.target.value)}>
+                  <option value="newest">{copy.catalogOrder}</option><option value="low">{copy.lowestPrice}</option><option value="high">{copy.highestPrice}</option>
+                </select>}
+              </div>
               {showFavorites && <FavoriteGames products={products} />}
-              {showFavorites && <h2 className="browse-list-title catalog-heading">{browseCategoryLabel}</h2>}
-              <form className={`catalog-search ${showFavorites ? 'catalog-search--topup' : 'catalog-search--desktop'}`}
-                onSubmit={handleSearch} role="search" aria-label={copy.searchTheCatalog}>
-                <Search size={18} aria-hidden="true" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={isLoginMode ? copy.searchGamesOrCategories2 : copy.searchGamesOrProducts}
-                  aria-label={isLoginMode ? copy.searchGamesOrCategories2 : copy.searchGamesOrCategories}
-                />
-                <button type="submit" disabled={queryTooShort}>{isLoginMode ? copy.search3 : copy.search2}</button>
-              </form>
-
-              {!isLoginMode && !showFavorites && <h2 className="browse-list-title catalog-heading">{browseCategoryLabel}</h2>}
-
+              {!isLoginMode && <h2 className="catalog-category-heading catalog-heading">{browseCategoryLabel}</h2>}
               <div className="search-query-state" aria-live="polite">
                 {searchState === 'min' && <span>{copy.typeAtLeast3CharactersToStart}</span>}
-                {searchState === 'error' && <span>{copy.weCouldnTLoadTheLatestResults}</span>}
+                {searchState === 'error' && <span>{copy.catalogLoadRetry} <button type='button' onClick={()=>setRetry(n=>n+1)}>{copy.tryAgain}</button></span>}
                 {searchState === 'empty' && <span>{submittedQuery
                   ? formatCopy(copy.noResultsFoundForTryAnotherKeyword, { query: submittedQuery })
                   : copy.noProductsFoundInThisCategory}</span>}
@@ -559,7 +576,9 @@ export default function SearchPage({ mode = 'player-id' }) {
                 </div>
               )}
 
-              {searchState === 'results' && (
+              {searchState === 'results' && specialMerch && <div className="catalog-merch-grid">{merchandiseProducts.map(product=><MerchandiseCard key={product.id} product={product}/>)}</div>}
+              {searchState === 'results' && specialAccount && <div className="search-game-grid search-game-grid--browse-primary account-browse-grid">{filteredProducts.map(game=><CatalogCard key={game.id} product={game} categoryLabel={copy.gameAccounts} hrefOverride={'/game-accounts/'+encodeURIComponent(game.slug)} favoriteIdOverride={'catalog:GameAccountGame:'+game.slug}/>)}</div>}
+              {searchState === 'results' && !specialMerch && !specialAccount && (
                 <>
                   {(isLoginMode ? popularProducts : browsePrimaryProducts).length > 0 ? (
                     <div className={`search-game-grid${isLoginMode ? '' : ' search-game-grid--browse-primary'}`}>
@@ -588,7 +607,8 @@ export default function SearchPage({ mode = 'player-id' }) {
                 </>
               )}
 
-              {searchState === 'loading' && <LoadingRegion label={copy.loadingCatalog}>
+              {searchState === 'loading' && specialMerch && <LoadingRegion label={copy.loadingMerchandise}><div className="catalog-merch-grid"><MerchandiseCardSkeletons count={4}/></div></LoadingRegion>}
+              {searchState === 'loading' && !specialMerch && <LoadingRegion label={copy.loadingCatalog}>
                 <div className={`search-game-grid${isLoginMode ? '' : ' search-game-grid--browse-primary'}`}>
                   <SkeletonItems className="search-game-card" count={6}>
                     <Bone variant="thumb" className="search-game-card__thumb" /><SkeletonLines />

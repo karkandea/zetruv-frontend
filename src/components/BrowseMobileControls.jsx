@@ -46,7 +46,7 @@ export default function BrowseMobileControls({ activeKind, query, onQueryChange,
           const className = `browse-mobile-tab${active ? ' is-active' : ''}`
           const content = <><span className="browse-mobile-tab__icon"><CategoryIcon kind={kind} /></span><span>{copy[label]}</span></>
 
-          return onCategoryChange && kind !== 'Merchandise' && kind !== 'GameAccount' ? (
+          return onCategoryChange ? (
             <button type="button" className={className} aria-pressed={active} key={kind} onClick={() => onCategoryChange(kind)}>
               {content}
             </button>

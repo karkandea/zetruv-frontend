@@ -1,7 +1,24 @@
 import { apiRequest } from '../api/httpClient'
 
-export async function getCatalogGames({kind} = {}) {
-  return apiRequest('/catalog/games' + (kind ? '?kind=' + encodeURIComponent(kind) : ''))
+// Short-lived, bounded cache for public catalog browsing only. Never use it for checkout/detail.
+const browseEntries = new Map()
+const BROWSE_TTL = 30_000
+const MAX_BROWSE_ENTRIES = 48
+async function browseRequest(path, signal, enabled) {
+  if (signal?.aborted) throw new DOMException('Aborted','AbortError')
+  const hit = browseEntries.get(path)
+  if (enabled && hit && Date.now() - hit.time < BROWSE_TTL) return hit.data
+  const data = await apiRequest(path,{signal,cache:'no-store'})
+  if (enabled && !signal?.aborted) {
+    browseEntries.delete(path)
+    browseEntries.set(path,{data,time:Date.now()})
+    while (browseEntries.size > MAX_BROWSE_ENTRIES) browseEntries.delete(browseEntries.keys().next().value)
+  }
+  return data
+}
+
+export async function getCatalogGames({kind,signal,browseCache=false} = {}) {
+  return browseRequest('/catalog/games' + (kind ? '?kind=' + encodeURIComponent(kind) : ''),signal,browseCache)
 }
 
 export async function getCatalogCategories() {
@@ -15,6 +32,7 @@ export async function getCatalogProducts({
   page = 1,
   pageSize = 50,
   signal,
+  browseCache = false,
 } = {}) {
   const params = new URLSearchParams()
 
@@ -24,7 +42,7 @@ export async function getCatalogProducts({
   params.set('page', String(page))
   params.set('pageSize', String(pageSize))
 
-  return apiRequest(`/catalog/products?${params.toString()}`, { signal })
+  return browseRequest(`/catalog/products?${params.toString()}`,signal,browseCache && !search.trim())
 }
 
 export async function getCatalogProduct(slug, { signal } = {}) {
@@ -39,11 +57,11 @@ export function getProductReviews(slug, offset, signal) {
 }
 
 // Category discovery needs all published products, not just the first 50.
-export async function getCompleteCategoryProducts(kind, {signal} = {}) {
-  const first = await getCatalogProducts({kind,page:1,pageSize:50,signal})
+export async function getCompleteCategoryProducts(kind, {signal,search="",browseCache=false} = {}) {
+  const first = await getCatalogProducts({kind,page:1,pageSize:50,signal,search,browseCache})
   const items = [...(first.items || [])]
   for (let page=2;page<=(first.totalPages || 1);page++) {
-    const result = await getCatalogProducts({kind,page,pageSize:50,signal})
+    const result = await getCatalogProducts({kind,page,pageSize:50,signal,search,browseCache})
     items.push(...(result.items || []))
   }
   return items
