@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Bookmark, ImageOff, Star } from 'lucide-react'
+import { Bookmark, ImageOff, Star, ShoppingCart } from 'lucide-react'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { isFavorite, subscribeFavorites, toggleFavorite } from '../services/favoritesService'
 import { formatCopy } from '../services/storefrontCopy'
@@ -122,10 +122,10 @@ export default function MerchandiseCard({ product }) {
       </div>
     </a>
     <div className="merch-card__actions">
-      <button type="button" className="physical-btn physical-btn--outline" disabled={unavailable || busy}
-        aria-label={copy.addToCart} onClick={event => start('cart', event)}><span className="merch-cta--regular">{copy.merchandiseCartShort}</span><span className="merch-cta--compact">{copy.merchandiseCartCompact}</span></button>
-      <button type="button" className="physical-btn physical-btn--primary" disabled={unavailable || busy}
-        aria-label={copy.buyNow} onClick={event => start('buy', event)}><span className="merch-cta--regular">{copy.buyNow}</span><span className="merch-cta--compact">{copy.merchandiseBuyCompact}</span></button>
+      <button type="button" className="physical-btn physical-btn--primary merch-card__buy" disabled={unavailable || busy}
+        aria-label={copy.buyNow} onClick={event => start('buy', event)}>{copy.buyNow}</button>
+      <button type="button" className="physical-btn physical-btn--outline merch-card__cart" disabled={unavailable || busy}
+        aria-label={copy.addToCart} title={copy.addToCart} onClick={event => start('cart', event)}><ShoppingCart size={19} aria-hidden="true" /></button>
     </div>
     {notice && <p className="merch-card__notice" role="status">{notice} <a href="/cart?flow=physical">{copy.viewCart}</a></p>}
     {action && <dialog ref={dialogRef} className="nav-help-dialog merch-variant-dialog" aria-labelledby={titleId}
