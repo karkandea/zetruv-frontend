@@ -400,7 +400,7 @@ export default function Navbar({ variant = 'default', onAuthenticated, homepageM
               }}
             >
               <span className="nav-account__avatar" aria-hidden="true">{accountInitial}</span>
-              <ChevronDown size={14} aria-hidden="true" />
+
             </button>
             <nav id="navbar-account-dropdown" className="nav-account__dropdown" aria-label={t.accountMenu} hidden={!isAccountOpen}>
               <a className="nav-account__identity" href="/account/edit" onClick={() => setIsAccountOpen(false)}>

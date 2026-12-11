@@ -1,14 +1,16 @@
 import { Bone, ProductSkeleton } from '../components/Skeleton'
-import { formatCopy } from '../services/storefrontCopy'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, CheckCircle2, Info, ShoppingCart, UserRound } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ShoppingCart, UserRound } from 'lucide-react'
 import Navbar from '../components/Navbar'
+import AuthModal from '../components/AuthModal'
+import { saveDirectLoginCheckout, readDirectLoginCheckout } from '../services/directLoginCheckout'
+import { validateCheckoutField } from '../services/digitalCheckoutRules'
 import ProductReviews from '../components/ProductReviews'
 import { TopUpCurrencyIcon, TopUpProductHero, TopUpSelectionPanel, topUpGameArt } from '../components/TopUpProductPresentation'
 import ProductOrderDock from '../components/ProductOrderDock'
 import { addCartItem, awaitCartPersistence } from '../services/cartService'
-import { getCartSyncStatus, readCustomerSession, CUSTOMER_EVENT } from '../services/customerCartSync'
+import { getCartSyncStatus, readCustomerSession, restoreCustomerSession, setCustomerSession, activateCustomerCart, CUSTOMER_EVENT } from '../services/customerCartSync'
 import { getDigitalPricing } from '../services/digitalCartPricing'
 import { getCatalogProduct } from '../services/catalogService'
 import { selectLinkedVariant } from '../services/flashSaleFlow'
@@ -31,6 +33,12 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
   const [saving,setSaving] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(readCustomerSession()))
   const packageGridRef = useRef(null)
+  const [attempted, setAttempted] = useState(false)
+  const [expandRequest,setExpandRequest] = useState(0)
+  const [authMode,setAuthMode] = useState(null)
+  const [purchaseError,setPurchaseError] = useState('')
+  const pending = useRef(null)
+  const busy = useRef(false)
   useEffect(() => {
     const sync = () => setIsAuthenticated(Boolean(readCustomerSession()))
     window.addEventListener(CUSTOMER_EVENT, sync)
@@ -43,7 +51,11 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
     setCatalogError('')
     setProduct(null)
     setSelectedId('')
-    setAccount({ userId: '', zone: '' })
+    const draft = new URLSearchParams(window.location.search).get('from') === 'checkout' ? readDirectLoginCheckout() : null
+    setAccount(draft?.productSlug===slug && draft.productKind==='TopUpGame' ? draft.accountFields : { userId: '', zone: '' })
+    setAttempted(false)
+    setPurchaseError('')
+    pending.current=null
     setNotice('')
     setSelectionWarning('')
 
@@ -90,39 +102,46 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
   const secondLabel = secondField?.label || product?.accountLabels?.second || 'Zona / Server'
   const showSecond = Boolean(secondField || product?.accountLabels?.needsSecond)
   const secondRequired = secondField ? secondField.isRequired : Boolean(product?.accountLabels?.needsSecond)
-  const isValidField = (value, field, required = true) => {
-    const trimmed = String(value || '').trim()
-    if (!trimmed) return !required
-    const limit = Number(field?.maxLength || 200)
-    if (trimmed.length > limit) return false
-    return field?.type !== 'Number' || /^\d+$/.test(trimmed)
-  }
-  const validUserId = isValidField(account.userId, firstField)
-  const validZone = !showSecond || isValidField(account.zone, secondField, secondRequired)
+  const fieldError = (value, field, label, required) => validateCheckoutField({
+    label, required, maxLength:Number(field?.maxLength || 200), type:field?.type || 'Text',
+    options:field?.options || [], prohibited:false,
+  },value,copy)
+  const userError = fieldError(account.userId, firstField, firstLabel, true)
+  const zoneError = showSecond ? fieldError(account.zone, secondField, secondLabel, secondRequired) : ''
+  const validUserId = !userError
+  const validZone = !zoneError
   const verified = validUserId && validZone
   const regularPrice = Number(selected?.price ?? selected?.effectivePrice ?? 0)
   const unitPrice = Number(selected?.effectivePrice ?? selected?.price ?? 0)
   const { subtotal, discount, serviceFee, total } = getDigitalPricing([{ unitPrice, regularPrice, quantity: 1 }])
   const maxQuantity = selected?.stockQuantity === null || selected?.stockQuantity === undefined
     ? 99 : Math.max(1, Math.min(99, Number(selected.stockQuantity)))
-  const canPurchase = !saving && Boolean(catalogStatus === 'ready' && selected?.isAvailable !== false && (selected?.stockQuantity == null || Number(selected.stockQuantity) > 0) && verified && Number.isFinite(unitPrice) && unitPrice > 0)
+  const canPurchase = !saving && Boolean(catalogStatus === 'ready' && selected?.isAvailable !== false && (selected?.stockQuantity == null || Number(selected.stockQuantity) > 0) && Number.isFinite(unitPrice) && unitPrice > 0)
   const gameArt = topUpGameArt(product)
-  const incompleteFields = [
-    ...(!validUserId ? [firstLabel] : []),
-    ...(showSecond && !validZone ? [secondLabel] : []),
-  ]
-  const showAccountHint = !verified && selected?.isAvailable !== false
-  const ctaHint = selected?.isAvailable === false
-    ? copy.thisPackageIsUnavailableChooseAnotherPackage
-    : showAccountHint
-      ? formatCopy(copy.checkBeforeAddingToYourCart, { field: incompleteFields.join(', ') })
-      : ''
-
-  async function add() {
-    if (!selected || !canPurchase) return
+  const ctaHint = selected?.isAvailable === false ? copy.thisPackageIsUnavailableChooseAnotherPackage : ''
+  async function completePurchase(item,buyNow) {
+    if(buyNow) {
+      saveDirectLoginCheckout(item)
+      window.location.assign('/checkout?flow=direct-uid')
+      return
+    }
+    if(getCartSyncStatus().state!=='synced') await activateCustomerCart()
+    if (!readCustomerSession() || getCartSyncStatus().state !== 'synced') throw Error(copy.weCouldnTSaveYourCart)
+    addCartItem(item)
+    await awaitCartPersistence()
+    if(getCartSyncStatus().state!=='synced') throw Error(copy.weCouldnTSaveYourCart)
+    setNotice('added')
+  }
+  async function add(buyNow) {
+    if (!selected || !canPurchase || busy.current) return
+    setAttempted(true)
+    setPurchaseError('')
+    setNotice('')
+    if(!verified) { setExpandRequest(n=>n+1); return }
+    busy.current=true
     setSaving(true)
     try {
-      addCartItem({
+      const item = {
       accountKey: `${account.userId.trim()}:${account.zone.trim()}`,
       productId: product.id,
       productSlug: product.slug,
@@ -139,13 +158,27 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
       maxQuantity,
       accountFields: { userId: account.userId.trim(), zone: account.zone.trim() },
       accountLabel: `${firstLabel}: ${account.userId.trim()}${showSecond && account.zone.trim() ? ` / ${account.zone.trim()}` : ''}`,
-    })
-      await awaitCartPersistence()
-      if(getCartSyncStatus().state==='error')
-        throw Error(getCartSyncStatus().message || copy.weCouldnTSaveYourCart)
-      setNotice('added')
-    } catch (e) {setNotice('');window.alert(copy.yourCartWasnTSavedPleaseTry)}
-    finally {setSaving(false)}
+      }
+      if(!readCustomerSession()) await restoreCustomerSession().catch(()=>{})
+      if(!readCustomerSession()) {
+        pending.current={item,buyNow}
+        setAuthMode('login')
+        return
+      }
+      await completePurchase(item,buyNow)
+    } catch {setPurchaseError(copy.yourCartWasnTSavedPleaseTry)}
+    finally {busy.current=false;setSaving(false)}
+  }
+  function closeAuth(){pending.current=null;setAuthMode(null)}
+  async function continuePurchase(response) {
+    const action=pending.current
+    pending.current=null
+    setCustomerSession(response)
+    if(!action || busy.current)return
+    busy.current=true;setSaving(true)
+    try{await completePurchase(action.item,action.buyNow)}
+    catch{setPurchaseError(copy.yourCartWasnTSavedPleaseTry)}
+    finally{busy.current=false;setSaving(false)}
   }
 
   if (catalogStatus !== 'ready' || product?.slug !== slug || !selected) {
@@ -170,6 +203,7 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
   return (
     <div className="product-detail-shell">
       <Navbar variant={isAuthenticated ? 'loginCatalog' : 'default'} homepageMobileMenu onAuthenticated={() => setIsAuthenticated(Boolean(readCustomerSession()))} />
+      {authMode && <AuthModal mode={authMode} onModeChange={setAuthMode} onClose={closeAuth} onAuthenticated={continuePurchase} />}
       <main className="product-detail-page">
         <TopUpProductHero product={product} />
 
@@ -182,6 +216,7 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
           <aside className="product-order-panel pdp-order-sidebar" aria-label={copy.accountInformationAndOrderSummary}>
             <ProductOrderDock
               title={copy.orderSummary}
+              expandRequest={expandRequest}
               preview={[
                 { label: copy.product, value: selected.name },
                 { label: firstLabel, value: account.userId.trim() },
@@ -195,18 +230,14 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
               }
               action={
                 <div className="pdp-sidebar-action">
-                  <button className="pdp-sidebar-add" type="button" disabled={!canPurchase} onClick={add}>
+                  <button className="pdp-sidebar-add pdp-sidebar-cart" type="button" disabled={!canPurchase} onClick={()=>add(false)}>
                     <ShoppingCart size={18} strokeWidth={1.9} aria-hidden="true" />
                     <span>{copy.addToCart}</span>
                   </button>
+                  <button className="pdp-sidebar-add" type="button" disabled={!canPurchase} onClick={()=>add(true)}><span>{copy.buyNow}</span><ArrowRight size={18} aria-hidden="true" /></button>
                 </div>
               }
-              message={ctaHint && (
-                <p className={`pdp-sidebar-cta-hint${showAccountHint ? ' pdp-sidebar-cta-hint--info' : ''}`} role="status">
-                  {showAccountHint && <Info size={16} aria-hidden="true" />}
-                  <span>{ctaHint}</span>
-                </p>
-              )}
+              message={(purchaseError || ctaHint) && <p className="pdp-sidebar-cta-hint" role="alert">{purchaseError || ctaHint}</p>}
               feedback={notice === 'added' && (
                 <div className="pdp-sidebar-feedback" role="status" aria-live="polite">
                   <div className="pdp-sidebar-feedback__heading">
@@ -233,10 +264,12 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
                       inputMode={firstField?.type === 'Number' ? 'numeric' : 'text'}
                       autoComplete="off"
                       required
-                      aria-invalid={Boolean(account.userId.trim()) && !validUserId}
+                      aria-invalid={attempted && !validUserId}
+                      aria-describedby={attempted && userError ? "pdp-user-id-error" : undefined}
                       onChange={(event) => { setAccount((prev) => ({ ...prev, userId: event.target.value })); setNotice('') }}
                     />
                   </div>
+                  {attempted && userError && <small id="pdp-user-id-error" className="pdp-field-error" role="alert">{userError}</small>}
                 </label>
                 {showSecond && (
                   <label htmlFor="pdp-zone">
@@ -248,9 +281,11 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
                       inputMode={secondField?.type === 'Number' ? 'numeric' : 'text'}
                       autoComplete="off"
                       required={secondRequired}
-                      aria-invalid={Boolean(account.zone.trim()) && !validZone}
+                      aria-invalid={attempted && !validZone}
+                      aria-describedby={attempted && zoneError ? "pdp-zone-error" : undefined}
                       onChange={(event) => { setAccount((prev) => ({ ...prev, zone: event.target.value })); setNotice('') }}
                     />
+                    {attempted && zoneError && <small id="pdp-zone-error" className="pdp-field-error" role="alert">{zoneError}</small>}
                   </label>
                 )}
                 <p className="pdp-account-help">
