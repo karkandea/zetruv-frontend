@@ -367,3 +367,14 @@
     transition: none;
   }
 }
+/* UID checkout actions: outlined cart and primary direct purchase. */
+.product-detail-page .pdp-order-sidebar .pdp-sidebar-action { display:grid; grid-template-columns:1fr; gap:8px; }
+.product-detail-page .pdp-order-sidebar .pdp-sidebar-cart:not(:disabled) { background:#fff; color:#010154; border-color:#010154; }
+.product-detail-page .pdp-order-sidebar .pdp-sidebar-cart:not(:disabled):hover { background:#f2f3ff; }
+.product-detail-page .pdp-order-sidebar .pdp-field-error { color:#b42318; font-size:12px; line-height:1.4; font-weight:500; }
+.product-detail-page .pdp-order-sidebar .pdp-input:has(input[aria-invalid="true"]), .product-detail-page .pdp-order-sidebar .pdp-account-block > label > input[aria-invalid="true"] { border-color:#d92d20; box-shadow:0 0 0 1px #d92d20; }
+@media(max-width:700px) {
+ .product-detail-page .pdp-order-sidebar .product-order-dock__footer { grid-template-columns:1fr; gap:8px; }
+ .product-detail-page .pdp-order-sidebar .product-order-dock .pdp-sidebar-total { grid-column:1; flex-direction:row; justify-content:space-between; align-items:center; }
+ .product-detail-page .pdp-order-sidebar .product-order-dock .pdp-sidebar-action { grid-column:1; grid-template-columns:1fr 1fr; }
+}

@@ -2,13 +2,14 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronUp, Minus, Plus } from 'lucide-react'
 import '../styles/product-order-dock.css'
 
-export default function ProductOrderDock({ title, preview, quantityControl, total, action, message, feedback, children }) {
+export default function ProductOrderDock({ title, preview, quantityControl, total, action, message, feedback, children, expandRequest = 0 }) {
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
   const previewId = useId()
   const detailsRef = useRef(null)
   const dockRef = useRef(null)
   const toggleRef = useRef(null)
+  useLayoutEffect(() => { if (expandRequest) setExpanded(true) }, [expandRequest])
 
   useLayoutEffect(() => {
     const dock = dockRef.current

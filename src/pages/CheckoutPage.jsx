@@ -264,7 +264,7 @@ function RequireDirectCheckoutSession({ children }) {
   },[])
   if(session?.accessToken) return children
   const draft=readDirectLoginCheckout()
-  const back=draft ? '/product/'+encodeURIComponent(draft.productSlug)+'/login' : '/search?kind=TopUpLogin'
+  const back=draft ? '/product/'+encodeURIComponent(draft.productSlug)+(draft.productKind==='TopUpLogin'?'/login':'') : '/search'
   return <div className="digital-shell">
     <Navbar variant="default" homepageMobileMenu />
     <main className="digital-checkout-page digital-container">
@@ -281,13 +281,13 @@ function RequireDirectCheckoutSession({ children }) {
 }
 
 export default function CheckoutPage() {
-  const direct = new URLSearchParams(window.location.search).get('flow')==='direct-login'
+  const direct = ['direct-login','direct-uid'].includes(new URLSearchParams(window.location.search).get('flow'))
   return direct ? <RequireDirectCheckoutSession><DigitalCheckoutPage /></RequireDirectCheckoutSession> : <DigitalCheckoutPage />
 }
 
 function DigitalCheckoutPage() {
   const copy = useStorefrontCopy()
-  const [directLogin]=useState(()=>new URLSearchParams(window.location.search).get('flow')==='direct-login')
+  const [directLogin]=useState(()=>['direct-login','direct-uid'].includes(new URLSearchParams(window.location.search).get('flow')))
   const [items,setItems]=useState(()=>directLogin ? [readDirectLoginCheckout()].filter(Boolean) : readCart())
   const [catalog,setCatalog]=useState({})
   const [serviceReadiness,setServiceReadiness]=useState({})
@@ -427,7 +427,7 @@ function DigitalCheckoutPage() {
           if(!allowedCredentials)result.push(copy.gameAccountInformationCanTBeEntered)
         }
       }
-      if(item.requiresGameAccountValidation)result.push(`${item.productName}: ${copy.accountVerificationIsRequired}`)
+      if(item.requiresGameAccountValidation && item.fulfillmentMethod!=='AUTO_ID')result.push(`${item.productName}: ${copy.accountVerificationIsRequired}`)
     }
     if(voucherState==='checking')result.push(copy.checkingTheVoucher)
     if(methodsState!=='ready' || !readiness?.canAcceptLivePayments)result.push(copy.paymentMethodsAreCurrentlyUnavailable)
@@ -446,7 +446,7 @@ function DigitalCheckoutPage() {
   const valid=checkoutIssues.length===0
   const allCreds=items.filter(i=>i.fulfillmentMethod==='MANUAL_LOGIN')
   const loginOnly=items.length>0 && allCreds.length===items.length
-  const chooseHref=directLogin && items[0] ? '/product/'+encodeURIComponent(items[0].productSlug)+'/login?from=checkout&variant='+encodeURIComponent(items[0].variantId)+'&quantity='+encodeURIComponent(items[0].quantity) : '/cart'
+  const chooseHref=directLogin && items[0] ? '/product/'+encodeURIComponent(items[0].productSlug)+(items[0].productKind==='TopUpLogin'?'/login':'')+'?from=checkout&variant='+encodeURIComponent(items[0].variantId)+'&quantity='+encodeURIComponent(items[0].quantity) : '/cart'
   const firstAccountIssue=items.map(item=>{
     if(item.fulfillmentMethod==='MANUAL_LOGIN' && !viaLoginServiceStatus(catalog[item.productSlug],item,serviceReadiness[item.productSlug]).available) return null
     if(item.fulfillmentMethod==='MANUAL_LOGIN' && viaLoginServiceStatus(catalog[item.productSlug],item,serviceReadiness[item.productSlug]).sandboxTest) return null
@@ -535,7 +535,10 @@ function DigitalCheckoutPage() {
     }catch(e){setError(copy.weCouldnTVerifyTheDestinationAccount)}finally{setVerifyingId(null)}
   }
   const saveId=(item,values,fields)=>{
-    updateCartAccount(item.cartKey,values,{first:fields[0]?.label})
+    if(directLogin){
+      try { setItems([saveDirectLoginCheckout({...item,accountFields:values})]) }
+      catch { setError(copy.weCouldnTVerifyTheCatalog);return }
+    }else updateCartAccount(item.cartKey,values,{first:fields[0]?.label})
     setIdValidations({})
     setError('')
   }
