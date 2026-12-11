@@ -9,7 +9,24 @@ export default function ProductOrderDock({ title, preview, quantityControl, tota
   const detailsRef = useRef(null)
   const dockRef = useRef(null)
   const toggleRef = useRef(null)
+  const lastScrollRequest = useRef(0)
   useLayoutEffect(() => { if (expandRequest) setExpanded(true) }, [expandRequest])
+
+  // Invalid purchase attempts reveal the details and scroll the first invalid
+  // input together with its label/error. Wait for the mobile dock to expand.
+  useLayoutEffect(() => {
+    if (!expandRequest || !expanded || lastScrollRequest.current === expandRequest) return
+    const mobile = window.matchMedia('(max-width: 700px)').matches
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => {
+      lastScrollRequest.current = expandRequest
+      const input = detailsRef.current?.querySelector('[aria-invalid="true"]')
+      if (!input || !input.getClientRects().length) return
+      const target = input.closest('label') || input
+      target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center', inline: 'nearest' })
+    }, mobile && !reducedMotion ? 230 : 0)
+    return () => window.clearTimeout(timer)
+  }, [expandRequest, expanded])
 
   useLayoutEffect(() => {
     const dock = dockRef.current
