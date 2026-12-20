@@ -25,7 +25,7 @@
     "test:payment": "node --test src/services/paymentSession.test.mjs",
     "test:recovery": "node --test src/services/checkoutAttempt.test.mjs",
     "test:server-cart": "node --test src/services/serverCartMapper.test.mjs",
-    "test:auth": "node --test src/services/registrationVerification.test.mjs",
+    "test:auth": "node --test src/services/registrationVerification.test.mjs src/services/rememberedEmail.test.mjs",
     "test:navbar-language": "node --test src/services/navbarLanguage.test.mjs",
     "test:homepage-live": "node --test src/services/homeService.test.mjs",
     "test:physical-cart": "node --test src/services/physicalCartService.test.mjs src/services/physicalCheckoutAttempt.test.mjs"

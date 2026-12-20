@@ -1192,3 +1192,44 @@
   .auth-back-login { min-height: 28px; }
   .auth-back-login svg { width: 18px; height: 18px; }
 }
+
+/* Optional email preference; passwords remain with the browser password manager. */
+.auth-login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+}
+.auth-remember-email,
+.checkout-auth-modal label.auth-remember-email {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  color: #0a243f;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.auth-remember-email input[type="checkbox"],
+.checkout-auth-modal .auth-remember-email input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  flex: 0 0 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: #010154;
+}
+.auth-login-options .auth-forgot {
+  width: auto;
+  height: auto;
+  padding: 0;
+  flex-shrink: 0;
+}
+.auth-remember-email input:focus-visible {
+  outline: 2px solid #a0b2ff;
+  outline-offset: 2px;
+}

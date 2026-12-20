@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Info, LoaderCircle, Pencil, RefreshCw, ShieldAlert, ShoppingCart, X } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import AuthModal from '../components/AuthModal'
+import { readRememberedEmail, updateRememberedEmail } from '../services/rememberedEmail'
 import { LoginPurchaseProgress } from '../components/LoginPurchaseProgress'
 import { readDirectLoginCheckout, saveDirectLoginCheckout, clearDirectLoginCheckout } from '../services/directLoginCheckout'
 import { readCart, onCartChange, updateCartAccount, acceptCartPriceChanges, removeCartItem } from '../services/cartService'
@@ -225,8 +226,8 @@ function CheckoutProduct({
 
 function CustomerLoginDialog({ onClose, onSuccess }) {
   const copy = useStorefrontCopy()
-  const [email,setEmail]=useState('')
-  const [password,setPassword]=useState('')
+  const [rememberedEmail] = useState(readRememberedEmail)
+  const [rememberEmail, setRememberEmail] = useState(Boolean(rememberedEmail))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const dialogRef = useRef(null)
@@ -235,15 +236,27 @@ function CustomerLoginDialog({ onClose, onSuccess }) {
     <form ref={dialogRef} tabIndex={-1} className="checkout-auth-modal" role="dialog" aria-modal="true" aria-label={copy.logInToZetruv}
       onSubmit={async e=>{
         e.preventDefault();if(busy)return;setBusy(true);setError('')
+        const form = e.currentTarget
+        const fields = new FormData(form)
+        const email = String(fields.get('email') || '').trim()
+        const password = String(fields.get('password') || '')
         try { const response=await authenticateCheckoutCustomer(email,password)
           if(!response?.accessToken)throw Error(copy.weCouldnTStartYourSession2)
+          updateRememberedEmail(email, rememberEmail)
           onSuccess(response)
-        } catch(e){setError(e.status===401?copy.yourZetruvEmailOrPasswordIsIncorrect2:copy.weCouldnTLogYouInPlease)} finally{setBusy(false);setPassword('')}
+        } catch(e){setError(e.status===401?copy.yourZetruvEmailOrPasswordIsIncorrect2:copy.weCouldnTLogYouInPlease)} finally{setBusy(false);form.elements.namedItem('password').value = ''}
       }}>
       <div className="checkout-auth-modal__head"><strong>{copy.logInToYourZetruvAccount}</strong><button type="button" aria-label={copy.close} onClick={onClose}><X size={18}/></button></div>
       <p>{copy.logInWithYourVerifiedZetruvAccount}</p>
-      <label>{copy.zetruvEmail}<input data-initial-focus type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-      <label>{copy.zetruvPassword}<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+      <label>{copy.zetruvEmail}<input data-initial-focus type="email" name="email" autoComplete="username" required maxLength={320} defaultValue={rememberedEmail}/></label>
+      <label>{copy.zetruvPassword}<input type="password" name="password" autoComplete="current-password" required/></label>
+      <label className="auth-remember-email">
+        <input type="checkbox" name="rememberEmail" checked={rememberEmail} onChange={event=>{
+          setRememberEmail(event.target.checked)
+          if (!event.target.checked) updateRememberedEmail('', false)
+        }}/>
+        <span>{copy.rememberEmailOnDevice}</span>
+      </label>
       {error && <p role="alert" className="checkout-field-error">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? copy.verifying : copy.loginAndContinue}</button>
     </form>

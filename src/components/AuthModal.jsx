@@ -6,6 +6,7 @@ import { assets } from '../data/assets'
 import { ArrowLeft } from 'lucide-react'
 import { authenticateCheckoutCustomer } from '../services/checkoutGatewayService'
 import { apiRequest } from '../api/httpClient'
+import { readRememberedEmail, updateRememberedEmail } from '../services/rememberedEmail'
 import { clearPendingRegistration, readPendingRegistration, savePendingRegistration, validCustomerEmail } from '../services/registrationVerification'
 
 function maskEmail(email, fallback) {
@@ -19,6 +20,8 @@ function maskEmail(email, fallback) {
 
 export default function AuthModal({ mode = 'login', onModeChange, onClose, onAuthenticated, resetToken = '' }) {
   const copy = useStorefrontCopy()
+  const [rememberedEmail] = useState(readRememberedEmail)
+  const [rememberEmail, setRememberEmail] = useState(Boolean(rememberedEmail))
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [authBusy,setAuthBusy] = useState(false)
   const [authError,setAuthError] = useState('')
@@ -97,6 +100,7 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
       }else{
         const response=await authenticateCheckoutCustomer(email,password)
         if(!response?.accessToken)throw Error(copy.weCouldnTVerifyYourSignIn)
+        updateRememberedEmail(email, rememberEmail)
         clearPendingRegistration()
         onAuthenticated?.(response)
         onClose?.()
@@ -566,6 +570,7 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
 
                 {isRegister ? (
                   <input
+                    key="register-email"
                     className="auth-input"
                     type="email"
                     name="email"
@@ -577,14 +582,16 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
                     onChange={(event) => setRegisterEmail(event.target.value)}
                   />
                 ) : (
-                  <input className="auth-input" type="email" name="email" placeholder={copy.email} autoComplete="email" required maxLength={320} />
+                  <input key="login-email" className="auth-input" type="email" name="email" placeholder={copy.email} autoComplete="username" aria-label={copy.email} required maxLength={320} defaultValue={rememberedEmail} />
                 )}
 
                 <div className="auth-password-group">
                   <div className="auth-password">
                     <input
+                      key={isRegister ? 'register-password' : 'login-password'}
                       type={passwordVisible ? 'text' : 'password'}
                       name="password"
+                      aria-label={copy.password}
                       placeholder={copy.password}
                       autoComplete={isRegister ? 'new-password' : 'current-password'}
                       required
@@ -600,13 +607,19 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
                   </div>
 
                   {!isRegister && (
-                    <button
-                      className="auth-forgot"
-                      type="button"
-                      onClick={() => onModeChange?.('forgot')}
-                    >
-                      {copy.forgotPassword3}
-                    </button>
+                    <div className="auth-login-options">
+                      <label className="auth-remember-email">
+                        <input type="checkbox" name="rememberEmail" checked={rememberEmail}
+                          onChange={(event) => {
+                            setRememberEmail(event.target.checked)
+                            if (!event.target.checked) updateRememberedEmail('', false)
+                          }} />
+                        <span>{copy.rememberEmailOnDevice}</span>
+                      </label>
+                      <button className="auth-forgot" type="button" onClick={() => onModeChange?.('forgot')}>
+                        {copy.forgotPassword3}
+                      </button>
+                    </div>
                   )}
                 </div>
 
