@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton.js'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Bookmark, ImageOff, Star, ShoppingCart } from 'lucide-react'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
@@ -122,10 +123,10 @@ export default function MerchandiseCard({ product }) {
       </div>
     </a>
     <div className="merch-card__actions">
-      <button type="button" className="physical-btn physical-btn--primary merch-card__buy" disabled={unavailable || busy}
-        aria-label={copy.buyNow} onClick={event => start('buy', event)}>{copy.buyNow}</button>
-      <button type="button" className="physical-btn physical-btn--outline merch-card__cart" disabled={unavailable || busy}
-        aria-label={copy.addToCart} title={copy.addToCart} onClick={event => start('cart', event)}><ShoppingCart size={19} aria-hidden="true" /></button>
+      <LoadingButton loading={busy && action === 'buy'} type="button" className="physical-btn physical-btn--primary merch-card__buy" disabled={unavailable || busy}
+        aria-label={copy.buyNow} onClick={event => start('buy', event)}>{copy.buyNow}</LoadingButton>
+      <LoadingButton loading={busy && action === 'cart'} type="button" className="physical-btn physical-btn--outline merch-card__cart" disabled={unavailable || busy}
+        aria-label={copy.addToCart} title={copy.addToCart} onClick={event => start('cart', event)}><ShoppingCart size={19} aria-hidden="true" /></LoadingButton>
     </div>
     {notice && <p className="merch-card__notice" role="status">{notice} <a href="/cart?flow=physical">{copy.viewCart}</a></p>}
     {action && <dialog ref={dialogRef} className="nav-help-dialog merch-variant-dialog" aria-labelledby={titleId}

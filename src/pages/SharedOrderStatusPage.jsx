@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import PurchasedProductValue from '../components/PurchasedProductValue'
 import GameItemAdminContact from '../components/GameItemAdminContact'
 import { Bone, LoadingRegion, SkeletonLines, SkeletonRows } from '../components/Skeleton'
@@ -48,7 +49,7 @@ export function dateTime(value, language) {
   return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(timestamp) + ' WIB'
 }
 
-export function OrderStatusDetails({ order, onReset, itemAction, onRefresh, invoiceAction }) {
+export function OrderStatusDetails({ order, onReset, itemAction, onRefresh, invoiceAction, refreshing = false }) {
   const language = useNavbarLanguage()
   const copy = useStorefrontCopy()
   const payment = paymentStatusLabel(order, copy)
@@ -66,7 +67,7 @@ export function OrderStatusDetails({ order, onReset, itemAction, onRefresh, invo
         <p>{copy.createdOn} {dateTime(order.createdAt, language)}</p>
       </div>
       {onReset && <button type="button" className="sos-lookup-secondary" onClick={onReset}><RefreshCw size={16} aria-hidden="true" /> {copy.checkAnotherOrder}</button>}
-      {onRefresh && <button type="button" className="sos-lookup-secondary" onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /> {copy.refreshOrderStatus}</button>}
+      {onRefresh && <LoadingButton loading={refreshing} type="button" className="sos-lookup-secondary" onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /> {copy.refreshOrderStatus}</LoadingButton>}
     </header>
     <div className="sos-lookup-statuses">
       <div><span>{copy.orderStatus}</span><strong className={isComplete ? 'is-success' : ''}>{status}</strong></div>
@@ -211,10 +212,10 @@ export default function SharedOrderStatusPage() {
           placeholder={method === 'email' ? 'nama@email.com' : '08xxxxxxxxxx'} required value={contact}
           onChange={e => { setContact(e.target.value); clearResult() }} />
         {error && <p className="sos-lookup-error" role="alert"><CircleAlert size={17} aria-hidden="true" /> {copy[error]}</p>}
-        <button className="sos-lookup-submit" type="submit" disabled={loading}>
-          {loading ? copy.checkingYourOrder : copy.checkOrderStatus}
-          {!loading && <ArrowRight size={18} aria-hidden="true" />}
-        </button>
+        <LoadingButton loading={loading} className="sos-lookup-submit" type="submit" disabled={loading}>
+          {copy.checkOrderStatus}
+          <ArrowRight size={18} aria-hidden="true" />
+        </LoadingButton>
         <p className="sos-lookup-note"><Mail size={15} aria-hidden="true" /> {copy.useTheEmailAddressOrPhoneNumber}</p>
       </form>
       {loading && <OrderDetailsSkeleton label={copy.checkingYourOrder} />}

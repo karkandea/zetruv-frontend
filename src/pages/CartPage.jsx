@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import PurchasedProductValue from '../components/PurchasedProductValue'
 import { Bone, LoadingRegion, SkeletonRows } from '../components/Skeleton'
 import { formatCopy } from '../services/storefrontCopy'
@@ -123,6 +124,7 @@ export default function CartPage() {
   const [status, setStatus] = useState('')
   const [authMode, setAuthMode] = useState(null)
   const [cartSync,setCartSync] = useState(getCartSyncStatus)
+  const [conflictAction,setConflictAction]=useState('')
   const undoTimer = useRef(null)
   const accountSlugs = useMemo(() => [...new Set(items
     .filter((item) => ['AUTO_ID','MANUAL_LOGIN'].includes(item.fulfillmentMethod))
@@ -238,14 +240,16 @@ export default function CartPage() {
           <div className="digital-cart-sync-review__body">
             <p>Ada perbedaan antara keranjang di perangkat ini dan yang tersimpan di akun. Pilih yang ingin dipertahankan.</p>
             <div className="digital-cart-sync-review__actions">
-              <button type="button" onClick={async()=>{
-                if(!window.confirm(copy.useTheLatestSavedCartUnsavedChanges))return
-                try{await resolveCartConflict('server')}catch(e){setStatus(e.message)}
-              }}>{copy.useSavedCart}</button>
-              <button type="button" onClick={async()=>{
-                if(!window.confirm(copy.saveTheDraftFromThisDeviceItems))return
-                try{await resolveCartConflict('local')}catch(e){setStatus(e.message)}
-              }}>{copy.useDraft}</button>
+              <LoadingButton loading={conflictAction === 'server'} disabled={Boolean(conflictAction)} type="button" onClick={async()=>{
+                if(conflictAction || !window.confirm(copy.useTheLatestSavedCartUnsavedChanges))return
+                setConflictAction('server')
+                try{await resolveCartConflict('server')}catch(e){setStatus(e.message)}finally{setConflictAction('')}
+              }}>{copy.useSavedCart}</LoadingButton>
+              <LoadingButton loading={conflictAction === 'local'} disabled={Boolean(conflictAction)} type="button" onClick={async()=>{
+                if(conflictAction || !window.confirm(copy.saveTheDraftFromThisDeviceItems))return
+                setConflictAction('local')
+                try{await resolveCartConflict('local')}catch(e){setStatus(e.message)}finally{setConflictAction('')}
+              }}>{copy.useDraft}</LoadingButton>
             </div>
           </div>
         </details>}

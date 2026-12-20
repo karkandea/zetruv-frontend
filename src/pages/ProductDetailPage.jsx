@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import { Bone, ProductSkeleton } from '../components/Skeleton'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -30,7 +31,8 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
   const [account, setAccount] = useState({ userId: '', zone: '' })
   const [notice, setNotice] = useState('')
   const [selectionWarning, setSelectionWarning] = useState('')
-  const [saving,setSaving] = useState(false)
+  const [savingAction,setSavingAction] = useState('')
+  const saving = Boolean(savingAction)
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(readCustomerSession()))
   const packageGridRef = useRef(null)
   const [attempted, setAttempted] = useState(false)
@@ -139,7 +141,7 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
     setNotice('')
     if(!verified) { setExpandRequest(n=>n+1); return }
     busy.current=true
-    setSaving(true)
+    setSavingAction(buyNow?'buy':'cart')
     try {
       const item = {
       accountKey: `${account.userId.trim()}:${account.zone.trim()}`,
@@ -167,7 +169,7 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
       }
       await completePurchase(item,buyNow)
     } catch {setPurchaseError(copy.yourCartWasnTSavedPleaseTry)}
-    finally {busy.current=false;setSaving(false)}
+    finally {busy.current=false;setSavingAction('')}
   }
   function closeAuth(){pending.current=null;setAuthMode(null)}
   async function continuePurchase(response) {
@@ -175,10 +177,10 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
     pending.current=null
     setCustomerSession(response)
     if(!action || busy.current)return
-    busy.current=true;setSaving(true)
+    busy.current=true;setSavingAction(action.buyNow?'buy':'cart')
     try{await completePurchase(action.item,action.buyNow)}
     catch{setPurchaseError(copy.yourCartWasnTSavedPleaseTry)}
-    finally{busy.current=false;setSaving(false)}
+    finally{busy.current=false;setSavingAction('')}
   }
 
   if (catalogStatus !== 'ready' || product?.slug !== slug || !selected) {
@@ -230,11 +232,11 @@ export default function ProductDetailPage({ slug = 'mobile-legends', initialVari
               }
               action={
                 <div className="pdp-sidebar-action">
-                  <button className="pdp-sidebar-add pdp-sidebar-cart" type="button" disabled={!canPurchase} onClick={()=>add(false)}>
+                  <LoadingButton loading={savingAction === 'cart'} className="pdp-sidebar-add pdp-sidebar-cart" type="button" disabled={!canPurchase} onClick={()=>add(false)}>
                     <ShoppingCart size={18} strokeWidth={1.9} aria-hidden="true" />
                     <span>{copy.addToCart}</span>
-                  </button>
-                  <button className="pdp-sidebar-add" type="button" disabled={!canPurchase} onClick={()=>add(true)}><span>{copy.buyNow}</span><ArrowRight size={18} aria-hidden="true" /></button>
+                  </LoadingButton>
+                  <LoadingButton loading={savingAction === 'buy'} className="pdp-sidebar-add" type="button" disabled={!canPurchase} onClick={()=>add(true)}><span>{copy.buyNow}</span><ArrowRight size={18} aria-hidden="true" /></LoadingButton>
                 </div>
               }
               message={(purchaseError || ctaHint) && <p className="pdp-sidebar-cta-hint" role="alert">{purchaseError || ctaHint}</p>}

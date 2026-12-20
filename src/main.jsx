@@ -19,6 +19,7 @@ import './styles/navbar-search-dropdown.css'
 import './styles/homepage-responsive.css'
 import './styles/navbar-account.css'
 import './styles/catalog-design.css'
+import './styles/loading-button.css'
 
 document.documentElement.lang = readNavbarLanguage()
 window.addEventListener('storage', () => { document.documentElement.lang = readNavbarLanguage() })

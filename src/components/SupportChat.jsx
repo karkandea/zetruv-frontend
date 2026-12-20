@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton.js'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
@@ -111,7 +112,7 @@ export default function SupportChat({ open: controlledOpen, onOpenChange } = {})
           {status === 'error' && <p className="form-status error" role="alert">{copy.couldnTSendTheReport}</p>}
           {status === 'invalid' && <p className="form-status error" role="alert">{copy.checkSupportReportFields}</p>}
           {status === 'limited' && <p className="form-status error" role="alert">{copy.tooManyAttemptsTryAgainInA}</p>}
-          <button className="support-submit" disabled={busy} type="submit">{busy ? copy.sending : copy.send}</button>
+          <LoadingButton loading={busy} className="support-submit" disabled={busy} type="submit">{copy.send}</LoadingButton>
         </form>
       </dialog>
     </>

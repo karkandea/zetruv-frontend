@@ -1,0 +1,35 @@
+/* Shared storefront loading state; the label keeps its normal space. */
+:where(.zetruv-button--loading) {
+  position: relative;
+  cursor: wait;
+}
+.zetruv-button--loading > .zetruv-button__loading-content {
+  display: contents !important;
+  visibility: hidden !important;
+}
+.zetruv-button--loading > .zetruv-button__loading-content * {
+  visibility: hidden !important;
+}
+.zetruv-button--loading > .zetruv-button__spinner {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  margin: auto !important;
+  box-sizing: border-box;
+  width: 1.125rem !important;
+  height: 1.125rem !important;
+  flex: none !important;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: zetruv-button-spin .72s linear infinite;
+}
+@keyframes zetruv-button-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zetruv-button--loading > .zetruv-button__spinner {
+    animation-duration: 3s;
+  }
+}

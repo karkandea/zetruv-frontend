@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import GameServiceTabs from '../components/GameServiceTabs'
 import ResponsiveArtwork from '../components/ResponsiveArtwork'
 import { ProductSkeleton } from '../components/Skeleton'
@@ -92,7 +93,8 @@ function SpecialProduct({ product, slug, joki = false, gameItem = false, voucher
   const [quantity, setQuantity] = useState(1)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [savingAction, setSavingAction] = useState('')
+  const saving = Boolean(savingAction)
   const addGuard = useRef(false)
   // An out-of-stock voucher can be selected for viewing, never for purchase.
   const selected = variants.find((item) => item.id === selectedId) || available[0] || variants[0]
@@ -124,7 +126,7 @@ function SpecialProduct({ product, slug, joki = false, gameItem = false, voucher
   async function add(goToCart) {
     if (!entry || !selectedPurchasable || addGuard.current) return
     addGuard.current = true
-    setSaving(true)
+    setSavingAction(goToCart?'buy':'cart')
     setNotice('')
     setError('')
     try {
@@ -142,7 +144,7 @@ function SpecialProduct({ product, slug, joki = false, gameItem = false, voucher
       setError(failure.message === 'cartNotSynced' ? 'cartNotSynced' : 'weCouldnTAddThisPackagePlease')
     } finally {
       addGuard.current = false
-      setSaving(false)
+      setSavingAction('')
     }
   }
 
@@ -207,17 +209,17 @@ function SpecialProduct({ product, slug, joki = false, gameItem = false, voucher
             {notice && <p role="status" className="special-product-success">{copy[notice]}</p>}
             {error && <p role="alert">{copy[error]}</p>}
             {polished ? <div className="special-product-actions">
-              <button className="special-primary" type="button" disabled={saving} onClick={() => add(true)}>{copy.addAndViewCart}</button>
-              <button className="special-secondary" type="button" disabled={saving} onClick={() => add(false)}>{copy.addToCart}</button>
+              <LoadingButton loading={savingAction === 'buy'} className="special-primary" type="button" disabled={saving} onClick={() => add(true)}>{copy.addAndViewCart}</LoadingButton>
+              <LoadingButton loading={savingAction === 'cart'} className="special-secondary" type="button" disabled={saving} onClick={() => add(false)}>{copy.addToCart}</LoadingButton>
             </div> : <>
-              <button className="special-secondary" type="button" disabled={saving} onClick={() => add(false)}>{copy.addToCart}</button>
-              <button className="special-primary" type="button" disabled={saving} onClick={() => add(true)}>{copy.addAndViewCart}</button>
+              <LoadingButton loading={savingAction === 'cart'} className="special-secondary" type="button" disabled={saving} onClick={() => add(false)}>{copy.addToCart}</LoadingButton>
+              <LoadingButton loading={savingAction === 'buy'} className="special-primary" type="button" disabled={saving} onClick={() => add(true)}>{copy.addAndViewCart}</LoadingButton>
             </>}
           </aside>}
         </div>
         {polished && entry && <div className="special-mobile-cart">
           {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'special-mobile-cart__error' : 'special-product-success'}>{copy[error || notice]}</p>}
-          <div className="special-mobile-cart__row"><div><span>{copy.total}</span><strong>{rupiah(pricing.total)}</strong></div><button type="button" className="special-primary" disabled={saving} onClick={() => add(true)}>{copy.addAndViewCart}</button></div>
+          <div className="special-mobile-cart__row"><div><span>{copy.total}</span><strong>{rupiah(pricing.total)}</strong></div><LoadingButton loading={savingAction === 'buy'} type="button" className="special-primary" disabled={saving} onClick={() => add(true)}>{copy.addAndViewCart}</LoadingButton></div>
         </div>}
       </main>
     </div>

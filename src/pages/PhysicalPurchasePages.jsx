@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { formatCopy } from '../services/storefrontCopy'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -853,9 +854,9 @@ export function PhysicalCheckoutPage() {
           </div>}
           {pendingAttempt && <div className="physical-checkout-state physical-checkout-state--warning" role="status">
             <p>Ada percobaan checkout sebelumnya. Pulihkan statusnya sebelum membuat pesanan baru.</p>
-            <button type="button" className="physical-btn physical-btn--outline" disabled={recovering} onClick={() => recoverPendingOrder()}>
-              {recovering ? 'Memulihkan pesanan…' : 'Pulihkan pesanan sebelumnya'}
-            </button>
+            <LoadingButton loading={recovering} type="button" className="physical-btn physical-btn--outline" disabled={recovering} onClick={() => recoverPendingOrder()}>
+              {'Pulihkan pesanan sebelumnya'}
+            </LoadingButton>
           </div>}
           {error && <p className="physical-form-error" role="alert">{error}</p>}
         </section>
@@ -874,12 +875,12 @@ export function PhysicalCheckoutPage() {
           </dl>
           <hr />
           <div className="physical-checkout-total"><strong>Total</strong><b>{rupiah(subtotal + (selectedRate?.amount || 0))}</b></div>
-          <button type="button" className="physical-btn physical-btn--primary" disabled={
+          <LoadingButton loading={submitting} type="button" className="physical-btn physical-btn--primary" disabled={
             submitting || recovering || Boolean(pendingAttempt) || !selected || !selectedRate || !selectedPaymentCode ||
             paymentState !== 'ready' || hasLegacyItems || !items.length
           } onClick={submitCheckout}>
-            {submitting ? 'Membuat pesanan…' : 'Buat pesanan & bayar'}
-          </button>
+            {'Buat pesanan & bayar'}
+          </LoadingButton>
           <p className="physical-xendit-note">Stok, harga, total, dan quote ongkir divalidasi ulang oleh server saat pesanan dibuat.</p>
         </aside>
       </div>}

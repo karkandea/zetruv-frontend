@@ -1,10 +1,11 @@
+import LoadingButton from '../components/LoadingButton.js'
 import GameServiceTabs from '../components/GameServiceTabs'
 import ResponsiveArtwork from '../components/ResponsiveArtwork'
 import { ProductSkeleton } from '../components/Skeleton'
 import { groupLoginVariants } from '../services/groupLoginVariants'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, CheckCircle2, CircleAlert, Info, LoaderCircle, Minus, Plus, ShoppingCart } from 'lucide-react'
+import { ArrowRight, CheckCircle2, CircleAlert, Info, Minus, Plus, ShoppingCart } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import AuthModal from '../components/AuthModal'
 import { LoginPurchaseProgress } from '../components/LoginPurchaseProgress'
@@ -346,14 +347,13 @@ export default function ProductDetailLoginPage({ slug = 'genshin-impact', initia
                     )}
                     action={
                       <div className="login-product-actions">
-                        <button type="button" className="login-product-add login-product-cart" disabled={!canAdd} onClick={() => addToCart(false)}>
-                          {purchaseAction==='cart' ? <LoaderCircle className="login-product-spin" size={18} aria-hidden="true" />
-                            : <ShoppingCart size={18} strokeWidth={1.9} aria-hidden="true" />}
-                          <span>{purchaseAction==='cart' ? copy.loginPurchaseAdding : copy.addToCart}</span>
-                        </button>
-                        <button type="button" className="login-product-add login-product-buy" disabled={!canAdd || !serviceStatus.available} onClick={() => addToCart(true)}>
-                          <span>{purchaseAction==='buy' ? copy.loginPurchaseOpening : copy.buyNow}</span>{purchaseAction==='buy' ? <LoaderCircle className="login-product-spin" size={17} aria-hidden="true"/> : <ArrowRight size={17} aria-hidden="true" />}
-                        </button>
+                        <LoadingButton loading={purchaseAction === 'cart'} type="button" className="login-product-add login-product-cart" disabled={!canAdd} onClick={() => addToCart(false)}>
+                          <ShoppingCart size={18} strokeWidth={1.9} aria-hidden="true" />
+                          <span>{copy.addToCart}</span>
+                        </LoadingButton>
+                        <LoadingButton loading={purchaseAction === 'buy'} type="button" className="login-product-add login-product-buy" disabled={!canAdd || !serviceStatus.available} onClick={() => addToCart(true)}>
+                          <span>{copy.buyNow}</span><ArrowRight size={17} aria-hidden="true" />
+                        </LoadingButton>
                       </div>
                     }
                     message={

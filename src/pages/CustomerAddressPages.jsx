@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import { useEffect, useState } from 'react'
 import { Building2, Check, ChevronRight, House, LocateFixed, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { apiRequest } from '../api/httpClient'
@@ -27,11 +28,14 @@ export function AccountAddressesPage() {
   const { token, request } = useAddressApi()
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
-  const [working, setWorking] = useState('')
+  const [working, setWorking] = useState(null)
+  const [loadingAddresses, setLoadingAddresses] = useState(false)
   async function load() {
     if (!token) return
+    setLoadingAddresses(true)
     try { const data = await request(); setRows(data.items || []); setError('') }
     catch (e) { setError(e.message || 'Alamat gagal dimuat.') }
+    finally { setLoadingAddresses(false) }
   }
   useEffect(() => {
     if (token) void load()
@@ -39,13 +43,13 @@ export function AccountAddressesPage() {
   }, [token])
   async function mutate(id, action) {
     if (action === 'delete' && !window.confirm('Hapus alamat ini dari akun?')) return
-    setWorking(id); setError('')
+    setWorking({id, action}); setError('')
     try {
       await request('/' + encodeURIComponent(id) + (action === 'default' ? '/default' : ''),
         { method: action === 'delete' ? 'DELETE' : 'PUT' })
       await load()
     } catch (e) { setError(e.message || 'Perubahan alamat gagal.') }
-    finally { setWorking('') }
+    finally { setWorking(null) }
   }
   return <AccountShell active="addresses">
     <div className="zetruv-address-header">
@@ -53,7 +57,7 @@ export function AccountAddressesPage() {
       {rows?.length > 0 && <a className="account-btn account-btn--primary" href="/account/addresses/add"><Plus size={16}/> Tambah alamat</a>}
     </div>
     {!token ? <div className="orders-figma-empty" role="status"><strong>Masuk untuk mengelola alamat</strong><p>Alamat tersimpan hanya dapat diakses oleh pemilik akun.</p><a className="account-btn account-btn--primary" href="/">Kembali ke beranda</a></div>
-      : error && rows === null ? <div role="alert" className="zetruv-form-error">{error}<button className="account-btn account-btn--outline" onClick={load}>Coba lagi</button></div>
+      : error && rows === null ? <div role="alert" className="zetruv-form-error">{error}<LoadingButton loading={loadingAddresses} className="account-btn account-btn--outline" onClick={load}>Coba lagi</LoadingButton></div>
       : rows === null ? <div className="zetruv-address-loading" role="status">Memuat alamat tersimpan…</div>
       : rows.length === 0 ? <section className="zetruv-address-empty" role="status">
           <img src="/assets/account/address-empty.svg" alt="" width="190" height="158"/>
@@ -71,10 +75,10 @@ export function AccountAddressesPage() {
             <p className="zetruv-address-card__address">{addressText(address)}</p>
             {address.note && <p className="zetruv-address-card__note">Catatan kurir: {address.note}</p>}
             <div className="zetruv-address-card__actions">
-              {!address.isDefault && <button type="button" disabled={working === address.id} onClick={() => mutate(address.id, 'default')}>Jadikan utama</button>}
+              {!address.isDefault && <LoadingButton loading={working?.id === address.id && working?.action === 'default'} type="button" disabled={working?.id === address.id} onClick={() => mutate(address.id, 'default')}>Jadikan utama</LoadingButton>}
               {address.isDefault && <span className="zetruv-address-card__primary-text">Alamat pengiriman utama</span>}
               <a href={'/account/addresses/edit?id=' + encodeURIComponent(address.id)}><Pencil size={14}/> Ubah</a>
-              <button type="button" className="zetruv-address-card__delete" disabled={working === address.id} onClick={() => mutate(address.id, 'delete')} aria-label={'Hapus alamat ' + address.label}><Trash2 size={15}/></button>
+              <LoadingButton loading={working?.id === address.id && working?.action === 'delete'} type="button" className="zetruv-address-card__delete" disabled={working?.id === address.id} onClick={() => mutate(address.id, 'delete')} aria-label={'Hapus alamat ' + address.label}><Trash2 size={15}/></LoadingButton>
             </div>
           </article>)}
           {error && <p role="alert" className="zetruv-form-error">{error}</p>}
@@ -211,7 +215,7 @@ export function AccountAddressFormPage({ mode = 'add' }) {
         <label className="zetruv-address-checkbox"><input type="checkbox" checked={form.isDefault} onChange={e => set('isDefault', e.target.checked)} /> Jadikan alamat utama</label>
         {error && <p role="alert" className="zetruv-form-error">{error}</p>}
         <div className="zetruv-form-actions"><a href="/account/addresses" className="account-btn account-btn--outline">Batal</a>
-          <button className="account-btn account-btn--primary" type="submit" disabled={saving || !form.rajaOngkirDeliveryId}>{saving ? 'Menyimpan…' : 'Simpan alamat'}</button>
+          <LoadingButton loading={saving} className="account-btn account-btn--primary" type="submit" disabled={saving || !form.rajaOngkirDeliveryId}>{'Simpan alamat'}</LoadingButton>
         </div>
       </form>}
   </AccountShell>

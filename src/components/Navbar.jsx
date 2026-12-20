@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton.js'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useRef, useState } from 'react'
 import { assets } from '../data/assets'
@@ -415,7 +416,7 @@ export default function Navbar({ variant = 'default', onAuthenticated, homepageM
                 }}><LifeBuoy size={18} aria-hidden="true" />{t.helpCenter}</button>
               </div>
               <div className="nav-account__footer">
-                <button type="button" onClick={handleLogout} disabled={loggingOut}><LogOut size={18} aria-hidden="true" />{t.logout}</button>
+                <LoadingButton loading={loggingOut} type="button" onClick={handleLogout} disabled={loggingOut}><LogOut size={18} aria-hidden="true" />{t.logout}</LoadingButton>
               </div>
             </nav>
           </div>
@@ -475,9 +476,9 @@ export default function Navbar({ variant = 'default', onAuthenticated, homepageM
         </div>
         {verifiedSession && (
           <div className="navbar__mobile-logout nav-account__footer">
-            <button type="button" onClick={handleLogout} disabled={loggingOut}>
+            <LoadingButton loading={loggingOut} type="button" onClick={handleLogout} disabled={loggingOut}>
               <LogOut size={18} aria-hidden="true" />{t.logout}
-            </button>
+            </LoadingButton>
           </div>
         )}
         {!verifiedSession && <div className="navbar__mobile-auth">

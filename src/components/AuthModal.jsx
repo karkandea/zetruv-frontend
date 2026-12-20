@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton.js'
 import { formatCopy } from '../services/storefrontCopy'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -300,9 +301,9 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
 
             <div className="auth-register-resend">
               <span>{copy.didnTGetIt}</span>
-              <button type="button" disabled={registerBusy || resendSeconds > 0} onClick={handleResend}>
-                {registerBusy ? copy.sending2 : resendSeconds > 0 ? formatCopy(copy.resendIn00, { seconds: String(resendSeconds).padStart(2, '0') }) : copy.resendNow}
-              </button>
+              <LoadingButton loading={registerBusy} type="button" disabled={registerBusy || resendSeconds > 0} onClick={handleResend}>
+                {resendSeconds > 0 ? formatCopy(copy.resendIn00, { seconds: String(resendSeconds).padStart(2, '0') }) : copy.resendNow}
+              </LoadingButton>
             </div>
 
             <p className="auth-register-note">{copy.verificationLinksExpireAfter24Hours}</p>
@@ -323,9 +324,9 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
                 autoComplete="email" required maxLength={320} value={editedEmail}
                 onChange={(event) => setEditedEmail(event.target.value)} />
               {registerError && <p className="auth-reset-error" role="alert">{copy[registerError]}</p>}
-              <button className="auth-submit auth-register-primary" type="submit" disabled={registerBusy}>
-                {registerBusy ? 'Updating...' : copy.saveAndSendVerification}
-              </button>
+              <LoadingButton loading={registerBusy} className="auth-submit auth-register-primary" type="submit" disabled={registerBusy}>
+                {copy.saveAndSendVerification}
+              </LoadingButton>
               <button className="auth-secondary" type="button" onClick={() => {
                 setRegisterError('')
                 onModeChange?.('register-verify')
@@ -369,14 +370,14 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
               placeholder={copy.registeredEmail} autoComplete="email" maxLength={320} aria-label={copy.registeredEmail} />
             {registerError && <p className="auth-reset-error" role="alert">{copy[registerError]}</p>}
             <div className="auth-register-actions">
-              <button
+              <LoadingButton loading={registerBusy}
                 className="auth-submit auth-register-primary"
                 type="button"
                 disabled={registerBusy}
                 onClick={() => void requestVerificationEmail()}
               >
-                {registerBusy ? copy.sending2 : copy.sendNewVerificationEmail}
-              </button>
+                {copy.sendNewVerificationEmail}
+              </LoadingButton>
               <button className="auth-secondary" type="button" onClick={() => onModeChange?.('login')}>
                 {copy.backToLogin}
               </button>
@@ -413,7 +414,7 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
                 onChange={(event) => setResetEmail(event.target.value)}
               />
               {resetError && <p className="auth-reset-error" role="alert">{copy[resetError]}</p>}
-              <button className="auth-submit auth-reset-submit" type="submit" disabled={resetBusy}>{resetBusy ? copy.sending3 : copy.sendResetLink}</button>
+              <LoadingButton loading={resetBusy} className="auth-submit auth-reset-submit" type="submit" disabled={resetBusy}>{copy.sendResetLink}</LoadingButton>
             </form>
 
             <p className="auth-security-note">
@@ -444,9 +445,9 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
 
             <div className="auth-resend">
               <span>{copy.didnTGetTheEmail}</span>
-              <button type="button" disabled={resetBusy || resendSeconds > 0} onClick={handleResend}>
-                {resetBusy ? copy.sending2 : resendSeconds > 0 ? formatCopy(copy.resendIn00, { seconds: String(resendSeconds).padStart(2, '0') }) : copy.resendNow}
-              </button>
+              <LoadingButton loading={resetBusy} type="button" disabled={resetBusy || resendSeconds > 0} onClick={handleResend}>
+                {resendSeconds > 0 ? formatCopy(copy.resendIn00, { seconds: String(resendSeconds).padStart(2, '0') }) : copy.resendNow}
+              </LoadingButton>
             </div>
           </div>
         )}
@@ -508,7 +509,7 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
 
               {!resetToken && <p className="auth-reset-error" role="alert">{copy.theResetLinkIsMissingRequestA}</p>}
               {resetError && <p className="auth-reset-error" role="alert">{copy[resetError]}</p>}
-              <button className="auth-submit auth-reset-password" type="submit" disabled={resetBusy || !resetToken}>{resetBusy ? copy.saving : copy.resetPassword}</button>
+              <LoadingButton loading={resetBusy} className="auth-submit auth-reset-password" type="submit" disabled={resetBusy || !resetToken}>{copy.resetPassword}</LoadingButton>
               {!resetToken && <button className="auth-secondary" type="button" onClick={() => onModeChange?.('forgot')}>{copy.requestResetLink}</button>}
             </form>
           </div>
@@ -623,7 +624,7 @@ export default function AuthModal({ mode = 'login', onModeChange, onClose, onAut
                   )}
                 </div>
 
-                <button className="auth-submit" type="submit" disabled={authBusy}>{authBusy?copy.processing2:isRegister?copy.register2:copy.logIn2}</button>
+                <LoadingButton loading={authBusy} className="auth-submit" type="submit" disabled={authBusy}>{isRegister?copy.register2:copy.logIn2}</LoadingButton>
               </form>
             </div>
           </div>

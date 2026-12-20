@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import { Bone, LoadingRegion } from '../components/Skeleton'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useRef, useState } from 'react'
@@ -112,7 +113,7 @@ export default function VerifyEmailPage() {
             <input id="verify-resend-email" className="auth-input" type="email" autoComplete="email" required
               maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} placeholder={copy.emailAddress} />
             {resendError && <p className="auth-reset-error" role="alert">{copy[resendError]}</p>}
-            <button className="auth-submit verify-email-button" type="submit" disabled={resendBusy}>{resendBusy ? copy.sending2 : copy.resendVerificationEmail}</button>
+            <LoadingButton loading={resendBusy} className="auth-submit verify-email-button" type="submit" disabled={resendBusy}>{copy.resendVerificationEmail}</LoadingButton>
           </form>}
           <a className="verify-email-back" href="/">{copy.backToZetruv}</a>
         </>}

@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import { Bone, LoadingRegion, SkeletonItems, SkeletonLines } from '../components/Skeleton'
 import { useEffect, useId, useState } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle2, Download, Eye, FileText, Package, RefreshCw, Star } from 'lucide-react'
@@ -134,13 +135,13 @@ function CustomerOrdersContent({ token, orderId, group, listUrl, login }) {
     body = <OrderMessage title={copy.yourSessionHasEnded}>{login}</OrderMessage>
   } else if (error) {
     body = <OrderMessage title={copy.ordersLoadError} description={copy.retryOrdersDescription}>
-      <button type="button" className="account-btn account-btn--primary" onClick={refresh}>{copy.tryAgain}</button>
+      <LoadingButton loading={refreshing} type="button" className="account-btn account-btn--primary" onClick={refresh}>{copy.tryAgain}</LoadingButton>
     </OrderMessage>
   } else if (!current) {
     body = <OrdersSkeleton orderId={orderId} label={copy.loadingOrders} />
   } else if (orderId) {
-    body = <OrderStatusDetails order={current.data} onRefresh={refresh}
-      invoiceAction={<CustomerInvoice order={current.data} token={token} onRefresh={refresh} />}
+    body = <OrderStatusDetails order={current.data} onRefresh={refresh} refreshing={refreshing}
+      invoiceAction={<CustomerInvoice order={current.data} token={token} onRefresh={refresh} refreshing={refreshing} />}
       itemAction={item => <>
         {current.data.paymentState === 'Paid' && item.kind === 'GameVoucher' && item.fulfillmentStatus === 'Completed' &&
           <VoucherCodes orderId={orderId} itemId={item.id} token={token} />}
@@ -162,7 +163,7 @@ function CustomerOrdersContent({ token, orderId, group, listUrl, login }) {
         <a href={listUrl} aria-current={group === 'active' ? 'page' : undefined}>Berlangsung</a>
         <a href={`${listUrl}?group=completed`} aria-current={group === 'completed' ? 'page' : undefined}>Selesai</a>
       </nav>
-      <button type="button" className="account-btn account-btn--outline customer-orders-refresh" disabled={refreshing} onClick={refresh}><RefreshCw size={15} aria-hidden="true"/> {copy.refreshOrders}</button>
+      <LoadingButton loading={refreshing} type="button" className="account-btn account-btn--outline customer-orders-refresh" disabled={refreshing} onClick={refresh}><RefreshCw size={15} aria-hidden="true"/> {copy.refreshOrders}</LoadingButton>
     </div>}
     {body}
     {!orderId && (offset > 0 || current?.data?.hasMore) && <nav className="customer-orders-pagination" aria-label={copy.orderPages}>
@@ -258,9 +259,9 @@ function OrderItemReview({ item, token }) {
         <textarea rows={3} maxLength={1000} value={comment} disabled={sending} onChange={event => setComment(event.target.value)} />
       </label>
       {error && <p role="alert">{copy.reviewSendError}</p>}
-      <button className="account-btn account-btn--primary" disabled={sending || !rating}>
-        {sending ? copy.reviewSending : copy.reviewSend}
-      </button>
+      <LoadingButton loading={sending} className="account-btn account-btn--primary" disabled={sending || !rating}>
+        {copy.reviewSend}
+      </LoadingButton>
     </form>
   </div>
 }
@@ -284,14 +285,14 @@ function VoucherCodes({ orderId, itemId, token }) {
   return <div className="customer-order-voucher">
     {state === 'loading' && <LoadingRegion label={copy.loadingVoucherCodes}><Bone width="55%" /></LoadingRegion>}
     {state === 'ready' ? <ul aria-label={copy.voucherCodes}>{codes.map(code => <li key={code}><code>{code}</code></li>)}</ul> :
-      <button type="button" className="account-btn account-btn--outline" disabled={state === 'loading'} onClick={reveal}>
-        {state === 'loading' ? copy.loadingVoucherCodes : copy.revealVoucherCodes}
-      </button>}
+      <LoadingButton loading={state === 'loading'} type="button" className="account-btn account-btn--outline" disabled={state === 'loading'} onClick={reveal}>
+        {copy.revealVoucherCodes}
+      </LoadingButton>}
     {state === 'error' && <p role="alert">{copy.voucherCodesLoadError}</p>}
   </div>
 }
 
-function CustomerInvoice({ order, token, onRefresh }) {
+function CustomerInvoice({ order, token, onRefresh, refreshing }) {
   const copy = useStorefrontCopy()
   const language = useNavbarLanguage()
   const [busy, setBusy] = useState(null)
@@ -324,8 +325,8 @@ function CustomerInvoice({ order, token, onRefresh }) {
       {error && <p role="alert">{error === 'preview' ? copy.invoicePreviewError : copy.invoiceDownloadError}</p>}
     </div>
     {invoice?.available ? <div className="customer-invoice__actions">
-      <button type="button" className="account-btn account-btn--outline customer-invoice__action" disabled={!!busy} onClick={preview}><Eye size={16} aria-hidden="true"/>{busy === 'preview' ? copy.invoiceOpening : copy.viewInvoice}</button>
-      <button type="button" className="account-btn account-btn--outline customer-invoice__action" disabled={!!busy} onClick={download}><Download size={16} aria-hidden="true"/>{copy.downloadInvoice} PDF</button>
-    </div> : <button type="button" className="account-btn account-btn--outline customer-invoice__action" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true"/>{copy.refreshOrders}</button>}
+      <LoadingButton loading={busy === 'preview'} type="button" className="account-btn account-btn--outline customer-invoice__action" disabled={!!busy} onClick={preview}><Eye size={16} aria-hidden="true"/>{copy.viewInvoice}</LoadingButton>
+      <LoadingButton loading={busy === 'download'} type="button" className="account-btn account-btn--outline customer-invoice__action" disabled={!!busy} onClick={download}><Download size={16} aria-hidden="true"/>{copy.downloadInvoice} PDF</LoadingButton>
+    </div> : <LoadingButton loading={refreshing} type="button" className="account-btn account-btn--outline customer-invoice__action" onClick={onRefresh}><RefreshCw size={15} aria-hidden="true"/>{copy.refreshOrders}</LoadingButton>}
   </section>
 }

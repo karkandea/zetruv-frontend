@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import { Bone, LoadingRegion, SkeletonLines } from '../components/Skeleton'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useEffect, useState } from 'react'
@@ -135,7 +136,7 @@ export function AccountOverviewPage() {
           <a href="/account/addresses"><span className="zetruv-profile-actions__icon"><MapPin size={22}/></span><span><strong>{copy.addresses}</strong><small>Simpan alamat untuk merchandise</small></span><ChevronRight size={18}/></a>
           <a href="/account/favorites"><span className="zetruv-profile-actions__icon"><Bookmark size={22}/></span><span><strong>{copy.bookmark}</strong><small>Lihat produk yang kamu simpan</small></span><ChevronRight size={18}/></a>
         </nav>
-        <button type="button" className="zetruv-profile-signout" onClick={signOut} disabled={loggingOut}><LogOut size={18}/>{loggingOut ? 'Keluar…' : 'Keluar dari akun'}</button>
+        <LoadingButton loading={loggingOut} type="button" className="zetruv-profile-signout" onClick={signOut} disabled={loggingOut}><LogOut size={18}/>{'Keluar dari akun'}</LoadingButton>
         {logoutError && <p role="alert">{logoutError}</p>}
       </>}
   </AccountShell>
@@ -186,12 +187,12 @@ export function AccountEditProfilePage({ canonicalize = false }) {
         <label>Nomor HP<input type="tel" placeholder="08xxxxxxxxxx" maxLength={24} value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" /></label>
         {failure && <p role="alert" className="zetruv-form-error">{failure}</p>}
         {message && <p role="status">{message}</p>}
-        <div className="zetruv-form-actions"><button type="button" className="account-btn account-btn--outline" disabled={saving} onClick={()=>{setName(savedProfile?.name || '');setPhone(savedProfile?.phone || '');setMessage('');setFailure('')}}>Batal</button><button className="account-btn account-btn--primary" disabled={saving || name.trim().length < 2} type="submit">{saving ? 'Menyimpan…' : 'Simpan perubahan'}</button></div>
+        <div className="zetruv-form-actions"><button type="button" className="account-btn account-btn--outline" disabled={saving} onClick={()=>{setName(savedProfile?.name || '');setPhone(savedProfile?.phone || '');setMessage('');setFailure('')}}>Batal</button><LoadingButton loading={saving} className="account-btn account-btn--primary" disabled={saving || name.trim().length < 2} type="submit">{'Simpan perubahan'}</LoadingButton></div>
       </form>
       <nav id="account-settings" className="zetruv-profile-actions" aria-label={copy.accountNavigation}>
         <a href="/account/password"><span className="zetruv-profile-actions__icon"><KeyRound size={22}/></span><span><strong>Password</strong><small>Ubah password melalui verifikasi email</small></span><ChevronRight size={18}/></a>
       </nav>
-      <button type="button" className="zetruv-profile-signout" disabled={loggingOut} onClick={signOut}><LogOut size={18}/>{loggingOut ? 'Keluar…' : 'Keluar dari akun'}</button>
+      <LoadingButton loading={loggingOut} type="button" className="zetruv-profile-signout" disabled={loggingOut} onClick={signOut}><LogOut size={18}/>{'Keluar dari akun'}</LoadingButton>
       {logoutError && <p role="alert">{logoutError}</p>}
       </>}
   </AccountShell>
@@ -217,7 +218,7 @@ export function AccountPasswordPage() {
         <strong>{customer.email}</strong>
         <p>{sent ? 'Jika email tersedia, tautan reset sudah dikirim. Periksa kotak masuk.' : 'Kirim tautan ubah password ke email terverifikasi.'}</p>
         {error && <p role="alert" className="zetruv-form-error">{error}</p>}
-        <button type="button" className="account-btn account-btn--primary" onClick={requestReset} disabled={busy || sent}>{busy ? 'Mengirim…' : sent ? 'Tautan diminta' : 'Kirim tautan ubah password'}</button>
+        <LoadingButton loading={busy} type="button" className="account-btn account-btn--primary" onClick={requestReset} disabled={busy || sent}>{sent ? 'Tautan diminta' : 'Kirim tautan ubah password'}</LoadingButton>
       </section>}
   </AccountShell>
 }

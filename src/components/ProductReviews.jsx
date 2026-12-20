@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton.js'
 import { useEffect, useId, useState } from 'react'
 import { Star } from 'lucide-react'
 import { useNavbarLanguage } from '../hooks/useNavbarLanguage'
@@ -93,7 +94,7 @@ function PublishedReviews({ slug, hasKnownReviews }) {
       <p role="alert">{copy.productReviewsLoadError}</p>
       <button type="button" onClick={() => { setState('loading'); setRetry(value => value + 1) }}>{copy.tryAgain}</button>
     </div>}
-    {page?.hasMore && state !== 'error' && <button type="button" disabled={state === 'loading'}
-      onClick={() => { setState('loading'); setOffset(offset + page.items.length) }}>{copy.moreProductReviews}</button>}
+    {page?.hasMore && state !== 'error' && <LoadingButton loading={state === 'loading'} type="button" disabled={state === 'loading'}
+      onClick={() => { setState('loading'); setOffset(offset + page.items.length) }}>{copy.moreProductReviews}</LoadingButton>}
   </section>
 }

@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import PurchasedProductValue from '../components/PurchasedProductValue'
 import { LoginPurchaseProgress } from '../components/LoginPurchaseProgress'
 import GameItemAdminContact from '../components/GameItemAdminContact'
@@ -219,8 +220,8 @@ export default function PaymentPage() {
   const title = testPayment && state==='Paid' ? copy.loginPurchasePaymentTestSuccess : copy[statusText[state]?.[0]] || copy.checkingPayment
   const description = testPayment && state==='Paid' ? copy.loginPurchasePaymentTestPaid : copy[statusText[state]?.[1]] || copy.weReCheckingTheLatestPaymentStatus
 
-  const checkStatusButton = <button type="button" disabled={refreshing || retrying} className="payment-session-check-status is-secondary"
-    onClick={() => refreshStatus(false, true)}><RefreshCw size={16} /> {refreshing ? copy.checking : copy.checkStatus}</button>
+  const checkStatusButton = <LoadingButton loading={refreshing} type="button" disabled={refreshing || retrying} className="payment-session-check-status is-secondary"
+    onClick={() => refreshStatus(false, true)}><RefreshCw size={16} /> {copy.checkStatus}</LoadingButton>
 
   return <div className="digital-shell">
     <Navbar variant="default"  homepageMobileMenu />
@@ -278,8 +279,8 @@ export default function PaymentPage() {
               {error && payment && <p className="payment-session-notice" role="alert">{error}</p>}
               <div className="payment-session-actions">
                 {!active && state !== 'Paid' && checkStatusButton}
-                {mayInitiatePayment(payment) && <button type="button" disabled={retrying || refreshing}
-                  onClick={retryPayment}>{retrying ? copy.contactingThePaymentProvider2 : state === 'NotStarted' ? copy.startPayment : copy.tryPayingAgain}</button>}
+                {mayInitiatePayment(payment) && <LoadingButton loading={retrying} type="button" disabled={retrying || refreshing}
+                  onClick={retryPayment}>{state === 'NotStarted' ? copy.startPayment : copy.tryPayingAgain}</LoadingButton>}
                 {state === 'Paid' && <a href={`/account/orders/${context.orderId}`}>{copy.viewOrderStatus}</a>}
               </div>
             </>}

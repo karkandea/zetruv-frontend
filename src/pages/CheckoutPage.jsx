@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton.js'
 import WhatsAppPhoneInput from '../components/WhatsAppPhoneInput'
 import { normalizeWhatsApp } from '../services/whatsappPhone'
 import PurchasedProductValue from '../components/PurchasedProductValue'
@@ -6,7 +7,7 @@ import { formatCopy } from '../services/storefrontCopy'
 import { useStorefrontCopy } from '../hooks/useStorefrontCopy'
 import { useDialogInteraction } from '../hooks/useDialogInteraction'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Info, LoaderCircle, Pencil, RefreshCw, ShieldAlert, ShoppingCart, X } from 'lucide-react'
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Info, Pencil, RefreshCw, ShieldAlert, ShoppingCart, X } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import AuthModal from '../components/AuthModal'
 import { readRememberedEmail, updateRememberedEmail } from '../services/rememberedEmail'
@@ -145,11 +146,11 @@ function CheckoutProduct({
               <div className="checkout-product__verify">
                 {idValidation?.validationId && Date.parse(idValidation.expiresAt)>Date.now()
                   ? <span className="checkout-product__verified"><CheckCircle2 size={15}/> {copy.destinationAccountVerified}</span>
-                  : <button type="button" disabled={verifyingId || !product}
+                  : <LoadingButton loading={verifyingId} type="button" disabled={verifyingId || !product}
                       onClick={()=>onVerifyId(item,fields)}>
-                      {verifyingId ? <LoaderCircle className="checkout-spinner" size={15}/> : <CheckCircle2 size={15}/>}
-                      {verifyingId ? copy.checkingAccount : copy.verifyDestinationAccount}
-                    </button>}
+                      <CheckCircle2 size={15}/>
+                      {copy.verifyDestinationAccount}
+                    </LoadingButton>}
               </div>
             )}
           </>)}
@@ -258,7 +259,7 @@ function CustomerLoginDialog({ onClose, onSuccess }) {
         <span>{copy.rememberEmailOnDevice}</span>
       </label>
       {error && <p role="alert" className="checkout-field-error">{error}</p>}
-      <button type="submit" disabled={busy}>{busy ? copy.verifying : copy.loginAndContinue}</button>
+      <LoadingButton loading={busy} type="submit" disabled={busy}>{copy.loginAndContinue}</LoadingButton>
     </form>
   </div>
 }
@@ -330,7 +331,8 @@ function DigitalCheckoutPage() {
     return session?{accessToken:session.accessToken,customer:session.customer}:null
   })
   const [cartSync,setCartSync]=useState(getCartSyncStatus)
-  const [processing,setProcessing]=useState(false)
+  const [processingAction,setProcessingAction]=useState('')
+  const processing=Boolean(processingAction)
   const [pendingAttempt,setPendingAttempt]=useState(()=>readCheckoutAttempt())
   const [authPurpose,setAuthPurpose]=useState('pay')
   const attempt=useRef(null)
@@ -557,7 +559,7 @@ function DigitalCheckoutPage() {
   }
   const performPay=async(token,verifiedCustomer)=>{
     if(processingRef.current)return
-    processingRef.current=true;setProcessing(true);setError('');setFormTouched(true)
+    processingRef.current=true;setProcessingAction('pay');setError('');setFormTouched(true)
     try{
       // Server readiness and catalog refreshed before ANY mutation. No order
       // created while the method or item price has changed.
@@ -653,7 +655,7 @@ function DigitalCheckoutPage() {
       } else setError(e instanceof CheckoutError ? e.message : copy.weCouldnTStartThePaymentPlease)
       if([400,409,422].includes(e.status)&&!order){clearCheckoutAttempt();setPendingAttempt(null)}
       setPaymentState('error')
-    }finally{processingRef.current=false;setProcessing(false)}
+    }finally{processingRef.current=false;setProcessingAction('')}
   }
   const handlePay=()=>{
     if(pendingAttempt && (!attempt.current || pendingAttempt.key!==attempt.current.key)){
@@ -667,7 +669,7 @@ function DigitalCheckoutPage() {
   const recoverInterruptedOrder=async(token)=>{
     const saved=readCheckoutAttempt()
     if(!saved){setPendingAttempt(null);return}
-    setProcessing(true);setError('')
+    setProcessingAction('recover');setError('')
     try{
       const existing=await recoverVerifiedCheckoutOrder(token,saved.key)
       storePaymentContext(existing,saved.methodCode)
@@ -678,17 +680,17 @@ function DigitalCheckoutPage() {
       if(e.status===404){
         setError(copy.theOrderWasnTFoundOrIs)
       }else setError(copy.weCouldnTConfirmThePreviousOrder)
-    }finally{setProcessing(false)}
+    }finally{setProcessingAction('')}
   }
   const checkPayment=async()=>{
     if(!order)return
-    setProcessing(true);setError('')
+    setProcessingAction('status');setError('')
     try{
       const state=await getOrderPaymentStatus(order)
       setPayment(state)
       setPaymentState(String(state.state||'pending').toLowerCase())
     }catch(e){setError(copy.weCouldnTCheckThePaymentStatus)}
-    finally{setProcessing(false)}
+    finally{setProcessingAction('')}
   }
 
   return <div className="digital-shell">
@@ -701,10 +703,10 @@ function DigitalCheckoutPage() {
       {pendingAttempt && <section role="alert" className="checkout-price-change" style={{marginBottom:20}}>
         <AlertCircle size={20}/><div><strong>{copy.previousCheckoutIsUnconfirmed}</strong>
           <p>{copy.thePageMayHaveReloadedBeforeThe}</p>
-          <button type="button" disabled={processing} onClick={()=>{
+          <LoadingButton loading={processingAction === 'recover'} type="button" disabled={processing} onClick={()=>{
             if(customer?.accessToken)recoverInterruptedOrder(customer.accessToken)
             else {setAuthPurpose('recover');setAuthDialog(true)}
-          }}>{processing?'Memeriksa...':copy.recoverPreviousOrder}</button>
+          }}>{copy.recoverPreviousOrder}</LoadingButton>
           <a href="/order-status">{copy.checkOrderOrContactSupport}</a>
         </div></section>}
       <div className="digital-checkout-layout">
@@ -783,8 +785,8 @@ function DigitalCheckoutPage() {
             <div><input id="checkout-voucher" value={voucherInput} maxLength={32} disabled={processing}
               placeholder={copy.enterVoucherCode}
               onChange={e=>{setVoucherInput(e.target.value);setVoucher(null);setVoucherState('idle');setVoucherMessage('')}}/>
-              <button type="button" disabled={processing||!voucherInput.trim()||voucherState==='checking'||!items.length}
-                onClick={applyVoucher}>{voucherState==='checking'?copy.checking:copy.apply}</button></div>
+              <LoadingButton loading={voucherState === 'checking'} type="button" disabled={processing||!voucherInput.trim()||voucherState==='checking'||!items.length}
+                onClick={applyVoucher}>{copy.apply}</LoadingButton></div>
             {voucherState==='applied' ?
               <p className="checkout-voucher-applied" role="status"><CheckCircle2 size={15}/>{voucherMessage}
                 <button type="button" disabled={processing} onClick={()=>{setVoucher(null);setVoucherInput('');setVoucherState('idle')}}>{copy.remove}</button></p>
@@ -803,8 +805,8 @@ function DigitalCheckoutPage() {
           <div className="digital-checkout-total"><span>{copy.estimatedTotal}</span><strong>{rupiah(total)}</strong></div>
           <p className="checkout-fee-note">{copy.theFinalTotalWillAppearOnceA}</p>
           {error && <p role="alert" className="digital-checkout-error">{error}</p>}
-          <button className="digital-pay-button" type="button" disabled={!valid||processing||Boolean(pendingAttempt && (!attempt.current || pendingAttempt.key!==attempt.current.key))}
-            onClick={handlePay}>{processing?<><LoaderCircle className="checkout-spinner" size={16}/>{copy.processing2}</>:copy.payNow}</button>
+          <LoadingButton loading={processingAction === 'pay'} className="digital-pay-button" type="button" disabled={!valid||processing||Boolean(pendingAttempt && (!attempt.current || pendingAttempt.key!==attempt.current.key))}
+            onClick={handlePay}>{copy.payNow}</LoadingButton>
           {readiness?.isSandbox && <p className="checkout-fee-note" role="note">{copy.nativePaymentSimulatorNotice}</p>}
           {!valid && guidance && <div className="checkout-blockers" role="status" aria-live="polite">
             <strong>{copy.unableToContinue}</strong>
@@ -830,7 +832,7 @@ function DigitalCheckoutPage() {
             <strong>{copy.status} {paymentState==='paid'?copy.paymentConfirmed:paymentState==='pending'?copy.awaitingPayment:paymentState==='starting'?copy.contactingThePaymentProvider:paymentState}</strong>
             <p>{copy.orderNumber2} {order.orderNumber}{copy.checkTheStatusBeforePayingAgain}</p>
             {payment?.paymentUrl && paymentState==='pending' && <a href={payment.paymentUrl} target="_blank" rel="noopener noreferrer">{copy.openPaymentInstructions} <ArrowRight size={14}/></a>}
-            <button type="button" disabled={processing} onClick={checkPayment}><RefreshCw size={14}/> {copy.checkStatus}</button>
+            <LoadingButton loading={processingAction === 'status'} type="button" disabled={processing} onClick={checkPayment}><RefreshCw size={14}/> {copy.checkStatus}</LoadingButton>
           </div>}
         </aside>
       </div>
