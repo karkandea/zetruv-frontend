@@ -417,7 +417,7 @@ const messages = {
   name2: ["Name","Nama","Nama"],
   email: ["Email","Email","E-mel"],
   password: ["Password","Kata sandi","Kata laluan"],
-  rememberEmailOnDevice: ["Remember email on this device","Ingat email di perangkat ini","Ingat e-mel pada peranti ini"],
+  rememberEmailOnDevice: ["Remember me","Ingat saya","Ingat saya"],
   authentication: ["Authentication","Autentikasi","Pengesahan Akaun"],
   theEmailAddressYouEntered: ["the email address you entered","alamat email yang kamu masukkan","alamat e-mel yang anda masukkan"],
   weCouldnTVerifyYourSignIn: ["We couldn’t verify your sign-in.","Autentikasi tidak berhasil.","Log masuk anda tidak dapat disahkan."],
